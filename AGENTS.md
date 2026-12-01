@@ -77,12 +77,19 @@ Recurring layout idioms from the mockups:
 
 ## Dev workflow
 
+## Owner and collaboration preferences
+
+- Aneesa owns Pakistani Creative Collective (PCC). The existing app was developed by her friend Stefan using Next.js; treat this as Aneesa's product and make requested frontend and backend changes directly in this workspace.
+- For requested feature work, complete the implementation, start the app locally, and use computer/browser interaction to exercise the changed user flow and confirm it works. After verification, stop the local app/server stack and clean up any temporary resources.
+- When the change is ready for review, open a GitHub pull request and assign `stefanb0305` as reviewer. Merging the PR into `main` triggers the production deployment through the existing GitHub/Vercel integration; do not deploy separately unless Aneesa asks.
+- Current testing account note: `free@demo.test` is unpaid and `paid@demo.test` is paid in the connected database; `admin@demo.test` was not found. Aneesa will use her own account when admin access is needed. Do not create a production admin login or run the seed script against the live Supabase database for testing. The seed writes sample data, and all live database writes require explicit approval.
+
 **Use pnpm, not npm, for everything in this repo** (install/build/dev/test) — see the deployment section below for why. `pnpm-lock.yaml` is the lockfile of record; there is no `package-lock.json`.
 
-- **Seed demo data:** `pnpm seed` (idempotent upsert; runs `tsx prisma/seed.ts`). Creates `paid@demo.test` / `free@demo.test` / `admin@demo.test` (password `password123`) and the Aneesa Khan founder profile + sample creatives. Use the paid account to view full profiles, the free account for the locked/public view, the admin account for `/admin`.
+- **Seed demo data:** `pnpm seed` (idempotent upsert; runs `tsx prisma/seed.ts`). Creates `paid@demo.test` / `free@demo.test` / `admin@demo.test` (password `password123`) and the Aneesa Khan founder profile + sample creatives. Use the paid account to view full profiles and the free account for the locked/public view. Only run the seed against an isolated local/test database; `.env` may point at the live Supabase database, and any write to it requires Aneesa's explicit approval.
 - **Tests:** `pnpm test` (Vitest). One file per user flow under `tests/`, testing server actions with mocked `@/lib/db`, `@/lib/email`, `@/lib/stripe`, `@/lib/session`, `next/navigation`. Mock objects referenced inside `vi.mock()` factories must use `vi.hoisted()`; mocked async fns must return resolved promises (code calls `.catch()` on them).
 - **Browser verify:** the preview server (`.claude/launch.json` → `pcc-dev`) is the way to catch the two classes of bug that build/typecheck miss — the `"use server"` export bug and theme/contrast regressions. Always screenshot real pages after a redesign.
-- **Admin access:** use the seeded `admin@demo.test`, or promote a real user with SQL `UPDATE "User" SET role='ADMIN' WHERE email=...` (needs user approval).
+- **Admin access:** the connected database did not have `admin@demo.test` when checked. Aneesa will use her own account when admin access is needed. Promoting a real account or creating a live admin login requires her explicit approval.
 
 ## Deployment (Vercel) — read this before redeploying
 
