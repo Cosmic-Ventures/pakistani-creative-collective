@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { isMissingSchemaError } from "./db-availability";
 import type { MassEmailRecipient } from "./mass-email-constants";
 
 export function toFirstName(name: string | null): string {
@@ -14,7 +15,9 @@ export function toFirstName(name: string | null): string {
 export async function segmentRecipients(segmentId: string): Promise<MassEmailRecipient[]> {
   switch (segmentId) {
     case "newsletter-opted-in": {
-      const subscriptions = await db.newsletterSubscription.findMany({ where: { optedIn: true }, include: { user: { select: { id: true, email: true, name: true } } } });
+      let subscriptions;
+      try { subscriptions = await db.newsletterSubscription.findMany({ where: { optedIn: true }, include: { user: { select: { id: true, email: true, name: true } } } }); }
+      catch (error) { if (isMissingSchemaError(error)) return []; throw error; }
       return subscriptions.map(({ user }) => ({ id: `user:${user.id}`, email: user.email, firstName: toFirstName(user.name), name: user.name ?? user.email, detail: "newsletter opt-in", newsletterConsent: true }));
     }
     case "unpaid-users":
