@@ -21,7 +21,10 @@ export function gateEnabled(): boolean {
  * reach the form. `/account` is deliberately NOT here: it's the full member
  * dashboard (subscribe, bookmarks, profile, support), not "the application."
  */
-const PUBLIC_PATHS = ["/", "/enroll", "/join", "/auth", "/privacy", "/terms"];
+// `/newsletter/unsubscribe` must work signed-out and during the curtain: it is
+// reached from an emailed link, and an unsubscribe that demands a login is both
+// broken and a CAN-SPAM problem.
+const PUBLIC_PATHS = ["/", "/enroll", "/join", "/auth", "/privacy", "/terms", "/newsletter/unsubscribe"];
 
 function matches(list: string[], pathname: string): boolean {
   return list.some((p) => pathname === p || (p !== "/" && pathname.startsWith(`${p}/`)));

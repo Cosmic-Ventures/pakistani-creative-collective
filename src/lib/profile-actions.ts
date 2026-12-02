@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
 import { getSession } from "./session";
-import { saveCreativeLocations } from "./creative-locations";
+import { saveCreativeLocations, getCreativeLocationMap, locationsError } from "./creative-locations";
 
 export async function getOwnCreative() {
   const session = await getSession();
@@ -35,7 +35,9 @@ export async function updateOwnProfile(
     if (!Array.isArray(raw)) throw new Error("invalid");
     locations = [...new Set(raw.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))];
   } catch { return { error: "Choose your locations from the city and country list." }; }
-  if (locations.length > 3 || locations.some((x) => !x.includes(",") || x.length > 160)) return { error: "Choose up to three city and country locations." };
+  const existingLocations = (await getCreativeLocationMap([{ id: creative.id, location: creative.location }])).get(creative.id) ?? [];
+  const locError = locationsError(locations, existingLocations);
+  if (locError) return { error: locError };
   const locationsSaved = await saveCreativeLocations(creative.id, locations);
 
   await db.creative.update({
