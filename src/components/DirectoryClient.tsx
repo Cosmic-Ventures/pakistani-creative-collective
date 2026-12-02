@@ -111,6 +111,64 @@ function MemberCard({ member, isPaid }: { member: Member; isPaid: boolean }) {
   );
 }
 
+function PaginationControls({
+  page,
+  pageCount,
+  onPageChange,
+}: {
+  page: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+}) {
+  if (pageCount <= 1) return null;
+
+  const pages = Array.from({ length: pageCount }, (_, index) => index + 1).filter(
+    (number) => number === 1 || number === pageCount || Math.abs(number - page) <= 1,
+  );
+  const items: Array<number | "ellipsis"> = [];
+  pages.forEach((number, index) => {
+    if (index > 0 && number - pages[index - 1] > 1) items.push("ellipsis");
+    items.push(number);
+  });
+
+  return (
+    <nav aria-label="Directory pages" className="flex flex-wrap items-center justify-center gap-2">
+      <button
+        type="button"
+        onClick={() => onPageChange(page - 1)}
+        disabled={page === 1}
+        className="rounded-full border border-white/50 px-4 py-2 text-sm text-brand-cream transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Previous
+      </button>
+      {items.map((item, index) => item === "ellipsis" ? (
+        <span key={`ellipsis-${index}`} aria-hidden="true" className="px-1 text-brand-cream/70">…</span>
+      ) : (
+        <button
+          key={item}
+          type="button"
+          onClick={() => onPageChange(item)}
+          aria-current={page === item ? "page" : undefined}
+          aria-label={`Page ${item}`}
+          className={`h-10 min-w-10 rounded-full px-3 text-sm transition-colors ${page === item ? "bg-brand-mint font-semibold text-brand-green" : "border border-white/50 text-brand-cream hover:bg-white/10"}`}
+        >
+          {item}
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => onPageChange(page + 1)}
+        disabled={page === pageCount}
+        className="rounded-full border border-white/50 px-4 py-2 text-sm text-brand-cream transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Next
+      </button>
+    </nav>
+  );
+}
+
+const MEMBERS_PER_PAGE = 12;
+
 export default function DirectoryClient({
   members,
   isPaid,
@@ -124,6 +182,7 @@ export default function DirectoryClient({
   const [levelFilter, setLevelFilter] = useState("");
   const [availFilter, setAvailFilter] = useState("");
   const [mediumFilter, setMediumFilter] = useState("");
+  const [page, setPage] = useState(1);
 
   const roles = useMemo(() => {
     const set = new Set<string>();
@@ -176,6 +235,21 @@ export default function DirectoryClient({
     });
   }, [members, query, roleFilter, locationFilter, levelFilter, availFilter, mediumFilter, isPaid]);
 
+  const pageCount = Math.ceil(filtered.length / MEMBERS_PER_PAGE);
+  const currentPage = Math.min(page, Math.max(pageCount, 1));
+  const pageMembers = filtered.slice(
+    (currentPage - 1) * MEMBERS_PER_PAGE,
+    currentPage * MEMBERS_PER_PAGE,
+  );
+  const changePage = (nextPage: number) => {
+    setPage(nextPage);
+    document.getElementById("directory-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const changeFilter = <T,>(setter: (value: T) => void, value: T) => {
+    setter(value);
+    setPage(1);
+  };
+
   const selectCls = "w-full sm:w-auto min-w-0 bg-white border border-brand-green/20 rounded-lg px-4 py-2.5 text-brand-brown focus:outline-none focus:border-brand-green text-sm";
 
   return (
@@ -189,30 +263,30 @@ export default function DirectoryClient({
             type="search"
             placeholder="Search by name or role…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => changeFilter(setQuery, e.target.value)}
             className="flex-1 min-w-[200px] bg-white border border-brand-green/20 rounded-lg px-4 py-2.5 text-brand-brown placeholder-brand-brown/40 focus:outline-none focus:border-brand-green text-sm"
           />
         )}
-        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={selectCls}>
+        <select value={roleFilter} onChange={(e) => changeFilter(setRoleFilter, e.target.value)} className={selectCls}>
           <option value="">All Roles</option>
           {roles.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
-        <select value={mediumFilter} onChange={(e) => setMediumFilter(e.target.value)} className={selectCls}>
+        <select value={mediumFilter} onChange={(e) => changeFilter(setMediumFilter, e.target.value)} className={selectCls}>
           <option value="">All Mediums</option>
           {mediums.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
-        <select value={locationFilter} onChange={(e) => setLocationFilter(e.target.value)} className={selectCls}>
+        <select value={locationFilter} onChange={(e) => changeFilter(setLocationFilter, e.target.value)} className={selectCls}>
           <option value="">All Locations</option>
           {locations.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
 
         {isPaid && (
           <>
-            <select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className={selectCls}>
+            <select value={levelFilter} onChange={(e) => changeFilter(setLevelFilter, e.target.value)} className={selectCls}>
               <option value="">All Experience Levels</option>
               {levels.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
-            <select value={availFilter} onChange={(e) => setAvailFilter(e.target.value)} className={selectCls}>
+            <select value={availFilter} onChange={(e) => changeFilter(setAvailFilter, e.target.value)} className={selectCls}>
               <option value="">All Work for Hire Availability</option>
               {avails.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
@@ -220,17 +294,26 @@ export default function DirectoryClient({
         )}
       </div>
 
-      <p className="text-brand-cream/80 text-sm mb-5">
-        {filtered.length} member{filtered.length !== 1 ? "s" : ""} found
-      </p>
+      <div id="directory-results" className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between scroll-mt-24">
+        <p className="text-brand-cream/80 text-sm">
+          {filtered.length} member{filtered.length !== 1 ? "s" : ""} found
+          {pageCount > 1 && <span className="ml-2 text-brand-cream/60">Page {currentPage} of {pageCount}</span>}
+        </p>
+        <PaginationControls page={currentPage} pageCount={pageCount} onPageChange={changePage} />
+      </div>
 
       {filtered.length === 0 ? (
         <div className="text-center py-20 text-brand-cream/70">No members match your search.</div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((m) => (
+          {pageMembers.map((m) => (
             <MemberCard key={m.id} member={m} isPaid={isPaid} />
           ))}
+        </div>
+      )}
+      {pageCount > 1 && (
+        <div className="mt-8">
+          <PaginationControls page={currentPage} pageCount={pageCount} onPageChange={changePage} />
         </div>
       )}
     </div>
