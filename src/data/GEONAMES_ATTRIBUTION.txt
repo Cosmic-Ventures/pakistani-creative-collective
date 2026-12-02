@@ -1,0 +1,4 @@
+City and country entries in geonames-cities.json are derived from GeoNames geographical database.
+Source: https://www.geonames.org/
+GeoNames data is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+Dataset extract: cities500 (populated places with population > 500 or administrative seats), downloaded 2026-12-01.

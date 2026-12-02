@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { approveCreative, rejectCreative, setCreativeStatus, updateAdminNotes } from "@/lib/admin-actions";
 import { AdminHeadshotRecrop } from "@/components/AdminHeadshotRecrop";
 import { AdminProfileEditForm } from "@/components/AdminProfileEditForm";
+import { getCreativeLocationMap } from "@/lib/creative-locations";
 
 export const metadata: Metadata = { title: "Application Detail · Admin" };
 export const dynamic = "force-dynamic";
@@ -28,6 +29,8 @@ export default async function ApplicationDetailPage({
   const { id } = await params;
   const c = await db.creative.findUnique({ where: { id } });
   if (!c) notFound();
+  const locationMap = await getCreativeLocationMap([c]);
+  const locations = locationMap.get(c.id) ?? [];
 
   const workSamples = Array.isArray(c.workSamples)
     ? (c.workSamples as Array<{ title?: string; medium?: string; year?: string; role?: string; link?: string }>)
@@ -128,7 +131,7 @@ export default async function ApplicationDetailPage({
        * bypass their own review flows) guards against accidental saves — see
        * AdminProfileEditForm.
        */}
-      <AdminProfileEditForm creative={c} workSamples={workSamples} />
+      <AdminProfileEditForm creative={c} workSamples={workSamples} locations={locations} />
 
       <div className="bg-stone-900 border border-stone-800 rounded-xl p-5 mt-4">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500 mb-2">Admin Notes</h3>

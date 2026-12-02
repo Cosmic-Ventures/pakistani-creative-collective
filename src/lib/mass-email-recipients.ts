@@ -13,6 +13,10 @@ export function toFirstName(name: string | null): string {
  */
 export async function segmentRecipients(segmentId: string): Promise<MassEmailRecipient[]> {
   switch (segmentId) {
+    case "newsletter-opted-in": {
+      const subscriptions = await db.newsletterSubscription.findMany({ where: { optedIn: true }, include: { user: { select: { id: true, email: true, name: true } } } });
+      return subscriptions.map(({ user }) => ({ id: `user:${user.id}`, email: user.email, firstName: toFirstName(user.name), name: user.name ?? user.email, detail: "newsletter opt-in", newsletterConsent: true }));
+    }
     case "unpaid-users":
     case "paid-users": {
       const role = segmentId === "paid-users" ? "PAID" : "UNPAID";

@@ -8,6 +8,7 @@ import { toggleProfileBookmark } from "@/lib/bookmark-actions";
 import { getDisplayPrices } from "@/lib/stripe";
 import { linkThumbnail } from "@/lib/link-thumbnail";
 import WorkSamplesCarousel from "@/components/WorkSamplesCarousel";
+import { getCreativeLocationMap } from "@/lib/creative-locations";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,8 @@ export default async function MemberPage({
     where: { slug, status: "APPROVED" },
   });
   if (!creative) notFound();
+  const locationMap = await getCreativeLocationMap([creative]);
+  const locations = locationMap.get(creative.id) ?? [];
 
   const isBookmarked = isPaid
     ? Boolean(
@@ -157,7 +160,7 @@ export default async function MemberPage({
                 fullName={fullName}
                 subtitle={subtitle}
                 headshot={creative.headshot}
-                location={creative.location}
+                location={locations.length ? locations.join(" · ") : creative.location}
                 roles={creative.roles}
                 experienceLevel={creative.experienceLevel}
                 headlineLink={headlineLink}
@@ -286,7 +289,7 @@ export default async function MemberPage({
               fullName={fullName}
               subtitle={subtitle}
               headshot={creative.headshot}
-              location={creative.location}
+              location={locations.length ? locations.join(" · ") : creative.location}
               roles={creative.roles}
               experienceLevel={creative.experienceLevel}
               headlineLink={headlineLink}

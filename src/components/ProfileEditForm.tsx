@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { updateOwnProfile, type UpdateProfileResult } from "@/lib/profile-actions";
 import { SelfManagedHeadshotUpload } from "@/components/HeadshotUpload";
+import LocationPicker from "@/components/LocationPicker";
 import type { Creative } from "@prisma/client";
 
 const inputCls = "w-full bg-white border border-brand-green/20 rounded-lg px-4 py-2.5 text-brand-brown focus:outline-none focus:border-brand-green text-sm";
@@ -13,7 +14,7 @@ type Values = Record<string, string>;
 // Every field is controlled by local state, not `defaultValue` — useActionState
 // resets *uncontrolled* fields after any action run, success or error, which
 // would otherwise wipe the form on every save (AGENTS.md gotcha #6).
-export function ProfileEditForm({ creative }: { creative: Creative }) {
+export function ProfileEditForm({ creative, locations }: { creative: Creative; locations: string[] }) {
   const [state, formAction, pending] = useActionState<UpdateProfileResult | null, FormData>(
     updateOwnProfile,
     null
@@ -21,7 +22,6 @@ export function ProfileEditForm({ creative }: { creative: Creative }) {
 
   const [values, setValues] = useState<Values>({
     pronouns: creative.pronouns ?? "",
-    location: creative.location ?? "",
     bio: creative.bio,
     notableAchievements: creative.notableAchievements ?? "",
     previousCollaborators: creative.previousCollaborators ?? "",
@@ -60,7 +60,7 @@ export function ProfileEditForm({ creative }: { creative: Creative }) {
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="Pronouns" name="pronouns" values={values} update={update} />
-        <Field label="Public Location" name="location" values={values} update={update} />
+        <div className="col-span-2"><LocationPicker initial={locations.length ? locations : creative.location ? [creative.location] : []} /></div>
       </div>
       <TextArea label="Bio" name="bio" required rows={6} values={values} update={update} />
       <TextArea label="Notable Achievements" name="notableAchievements" rows={2} values={values} update={update} />

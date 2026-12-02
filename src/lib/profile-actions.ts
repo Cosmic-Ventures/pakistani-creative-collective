@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
 import { getSession } from "./session";
+import { saveCreativeLocations } from "./creative-locations";
 
 export async function getOwnCreative() {
   const session = await getSession();
@@ -28,13 +29,21 @@ export async function updateOwnProfile(
   // Headshot field submits the existing value untouched unless a new file was
   // picked, so an empty string here means "no photo on file", not "clear it".
   const headshot = (formData.get("headshot") as string) || null;
+  let locations: string[];
+  try {
+    const raw = JSON.parse(String(formData.get("locations") ?? "[]"));
+    if (!Array.isArray(raw)) throw new Error("invalid");
+    locations = [...new Set(raw.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))];
+  } catch { return { error: "Choose your locations from the city and country list." }; }
+  if (locations.length > 3 || locations.some((x) => !x.includes(",") || x.length > 160)) return { error: "Choose up to three city and country locations." };
+  const locationsSaved = await saveCreativeLocations(creative.id, locations);
 
   await db.creative.update({
     where: { id: creative.id },
     data: {
       headshot,
       pronouns: (formData.get("pronouns") as string) || null,
-      location: (formData.get("location") as string) || null,
+      location: (locationsSaved ? locations[0] : locations.join(" · ")) || null,
       bio,
       notableAchievements: (formData.get("notableAchievements") as string) || null,
       previousCollaborators: (formData.get("previousCollaborators") as string) || null,

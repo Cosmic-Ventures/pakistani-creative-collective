@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { RoleControl } from "@/components/AdminRoleControl";
 import { FilterTabs } from "@/components/admin/FilterTabs";
+import { isMissingSchemaError } from "@/lib/db-availability";
 
 export const metadata: Metadata = { title: "Users · Admin" };
 export const dynamic = "force-dynamic";
@@ -87,7 +88,7 @@ export default async function UsersPage({
         subStatus: true,
         subCurrentPeriodEnd: true,
         createdAt: true,
-        creative: { select: { id: true, slug: true, status: true, promoConsent: true } },
+        creative: { select: { id: true, slug: true, firstName: true, lastName: true, status: true, promoConsent: true } },
         enrollmentDraft: { select: { id: true } },
       },
     }),
@@ -98,6 +99,11 @@ export default async function UsersPage({
   ]);
 
   const countByRole = Object.fromEntries(roleCounts.map((r) => [r.role, r._count]));
+  let newsletterUserIds = new Set<string>();
+  try {
+    const subscriptions = await db.newsletterSubscription.findMany({ where: { optedIn: true }, select: { userId: true } });
+    newsletterUserIds = new Set(subscriptions.map((s) => s.userId));
+  } catch (error) { if (!isMissingSchemaError(error)) throw error; }
   const totalCount = roleCounts.reduce((sum, r) => sum + r._count, 0);
 
   return (
@@ -161,6 +167,7 @@ export default async function UsersPage({
               <th className="px-4 py-3 font-medium">Subscription</th>
               <th className="px-4 py-3 font-medium">Linked Profile</th>
               <th className="px-4 py-3 font-medium">Promo Consent</th>
+              <th className="px-4 py-3 font-medium">Newsletter</th>
               <th className="px-4 py-3 font-medium">Joined</th>
               <th className="px-4 py-3 font-medium">Actions</th>
             </tr>
@@ -169,7 +176,9 @@ export default async function UsersPage({
             {users.map((u) => (
               <tr key={u.id} className="border-b border-stone-800/60 last:border-0">
                 <td className="px-4 py-3">
-                  <p className="text-stone-200">{u.name ?? "—"}</p>
+                  <Link href={`/admin/users/${u.id}`} className="text-stone-200 hover:text-emerald-400 underline-offset-2 hover:underline">
+                    {u.name ?? "—"}
+                  </Link>
                   <p className="text-xs text-stone-500">{u.email}</p>
                 </td>
                 <td className="px-4 py-3">
@@ -184,7 +193,7 @@ export default async function UsersPage({
                 <td className="px-4 py-3 text-xs">
                   {u.creative ? (
                     <Link href={`/admin/applications/${u.creative.id}`} className="text-emerald-500 hover:text-emerald-400">
-                      {u.creative.status}
+                      {u.creative.firstName} {u.creative.lastName} · {u.creative.status}
                     </Link>
                   ) : (
                     <span className="text-stone-600">
@@ -192,6 +201,7 @@ export default async function UsersPage({
                     </span>
                   )}
                 </td>
+                <td className="px-4 py-3 text-xs">{newsletterUserIds.has(u.id) ? <span className="text-emerald-400">Opted in</span> : <span className="text-stone-600">No</span>}</td>
                 <td className="px-4 py-3 text-xs">
                   {u.creative ? (
                     u.creative.promoConsent ? (

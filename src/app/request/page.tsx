@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { db } from "@/lib/db";
+import HireTalentCarousel from "@/components/HireTalentCarousel";
 
 export const metadata: Metadata = { title: "Hire Talent" };
 
@@ -21,7 +23,12 @@ const steps = [
   },
 ];
 
-export default function RequestPage() {
+export default async function RequestPage() {
+  const profiles = await db.creative.findMany({
+    where: { status: "APPROVED" },
+    orderBy: { firstName: "asc" },
+    select: { slug: true, firstName: true, lastName: true, headshot: true, roles: true },
+  });
   // max-w-6xl to line up with the header, footer, directory and home — this page
   // was the odd one out at 4xl, which read as a narrower column than every other
   // tab.
@@ -38,6 +45,8 @@ export default function RequestPage() {
         fashion, design, media, and more. Every contact request is reviewed by Aneesa Talks before it
         reaches the creative, giving you a curated introduction instead of a cold outreach.
       </p>
+
+      <HireTalentCarousel profiles={profiles} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
         {steps.map(({ step, title, body }) => (

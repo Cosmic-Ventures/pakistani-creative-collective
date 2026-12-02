@@ -23,13 +23,17 @@ export type ScheduledEmailInitial = {
 export default function ScheduledEmailForm({
   initial,
   segments,
+  lockedSegmentId,
 }: {
   initial: ScheduledEmailInitial;
   segments: MassEmailSegment[];
+  lockedSegmentId?: string;
 }) {
   const [state, action, saving] = useActionState<ScheduledEmailResult, FormData>(saveScheduledEmail, null);
   const [testPending, startTest] = useTransition();
   const [testNotice, setTestNotice] = useState<MassEmailResult | null>(null);
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageAlt, setImageAlt] = useState("");
   // Controlled so a validation error never wipes what was typed (AGENTS.md gotcha #6).
   const [v, setV] = useState(initial);
   const set = (k: keyof ScheduledEmailInitial) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
@@ -40,6 +44,15 @@ export default function ScheduledEmailForm({
     { subject: v.subject, preheader: v.preheader, body: v.body },
     sampleValues(MASS_EMAIL_DEF)
   );
+
+  function addImageBlock() {
+    const url = imageUrl.trim();
+    try { if (new URL(url).protocol !== "https:") return; } catch { return; }
+    const block = `![${imageAlt.trim().replace(/\]/g, "") || "Newsletter image"}](${url})`;
+    setV((current) => ({ ...current, body: `${current.body.trim()}${current.body.trim() ? "\n\n" : ""}${block}` }));
+    setImageUrl("");
+    setImageAlt("");
+  }
 
   function sendTest() {
     const fd = new FormData();
@@ -63,14 +76,14 @@ export default function ScheduledEmailForm({
             <label className={labelCls}>Send at (Eastern time)</label>
             <input type="datetime-local" name="sendAt" value={v.sendAtEastern} onChange={set("sendAtEastern")} className={inputCls} />
           </div>
-          <div>
+          {lockedSegmentId ? <input type="hidden" name="segmentId" value={lockedSegmentId} /> : <div>
             <label className={labelCls}>Send to</label>
             <select name="segmentId" value={v.segmentId} onChange={set("segmentId")} className={inputCls}>
               {segments.map((s) => (
                 <option key={s.id} value={s.id}>{s.label}</option>
               ))}
             </select>
-          </div>
+          </div>}
         </div>
         <div>
           <label className={labelCls}>Subject</label>
@@ -84,8 +97,14 @@ export default function ScheduledEmailForm({
           <label className={labelCls}>Body</label>
           <textarea name="body" value={v.body} onChange={set("body")} rows={16} className={`${inputCls} font-mono`} />
           <p className="text-xs text-stone-500 mt-1">
-            Use {"{{firstName}}"} for the recipient&apos;s first name and [Button text →](https://…) for a button.
+            Use {"{{firstName}}"} for the recipient&apos;s first name, [Button text →](https://…) for a button, or an image block below. Use publicly accessible HTTPS image URLs.
           </p>
+          <div className="mt-3 rounded-lg border border-stone-800 p-3 space-y-2">
+            <p className={labelCls}>Add image block</p>
+            <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://… image URL" className={inputCls} />
+            <div className="flex gap-2"><input value={imageAlt} onChange={(e) => setImageAlt(e.target.value)} placeholder="Image description (alt text)" className={inputCls} />
+              <button type="button" onClick={addImageBlock} className="shrink-0 rounded-lg bg-stone-700 px-3 text-xs text-white hover:bg-stone-600">Insert image</button></div>
+          </div>
         </div>
 
         {state && "error" in state && <p className="text-sm text-red-400">{state.error}</p>}

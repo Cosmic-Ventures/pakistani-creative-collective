@@ -11,6 +11,7 @@ import { ProfileEditForm } from "@/components/ProfileEditForm";
 import { TRIAL_ENDS_LABEL } from "@/lib/trial-access";
 import SupportForm from "@/components/SupportForm";
 import { PricingCard } from "@/components/PricingCard";
+import { getCreativeLocationMap } from "@/lib/creative-locations";
 
 export const metadata: Metadata = { title: "My Account" };
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export default async function AccountPage({
   if (!user) redirect("/auth/signin");
 
   const myCreative = await db.creative.findFirst({ where: { userId: session.userId } });
+  const myLocations = myCreative ? (await getCreativeLocationMap([myCreative])).get(myCreative.id) ?? [] : [];
   const isPaid = session.role === "PAID" || session.role === "ADMIN";
   const onTrial = session.trial === true;
   const prices = await getDisplayPrices();
@@ -222,7 +224,7 @@ export default async function AccountPage({
               editing is available once it&apos;s approved.
             </p>
           ) : (
-            <ProfileEditForm creative={myCreative} />
+            <ProfileEditForm creative={myCreative} locations={myLocations} />
           )}
         </div>
       )}
@@ -237,6 +239,7 @@ async function BookmarkedProfiles({ userId }: { userId: string }) {
     orderBy: { createdAt: "desc" },
   });
   const profiles = bookmarks.filter((b) => b.creative);
+  const locationMap = await getCreativeLocationMap(profiles.flatMap((b) => b.creative ? [b.creative] : []));
 
   if (profiles.length === 0) {
     return <p className="text-brand-brown/50 text-sm">No bookmarked profiles yet. Browse the directory and save profiles you want to find again.</p>;
@@ -250,7 +253,7 @@ async function BookmarkedProfiles({ userId }: { userId: string }) {
             <Link href={`/directory/${b.creative!.slug}`} className="font-semibold text-brand-green hover:underline">
               {b.creative!.firstName} {b.creative!.lastName}
             </Link>
-            {b.creative!.location && <p className="text-xs text-brand-brown/50 mt-0.5">{b.creative!.location}</p>}
+            {(locationMap.get(b.creative!.id) ?? []).length > 0 && <p className="text-xs text-brand-brown/50 mt-0.5">{locationMap.get(b.creative!.id)!.join(" · ")}</p>}
           </div>
           <form action={async () => { "use server"; await toggleProfileBookmark(b.creative!.id); }}>
             <button className="text-xs text-brand-brown/40 hover:text-red-500 transition-colors" aria-label="Remove bookmark">✕</button>

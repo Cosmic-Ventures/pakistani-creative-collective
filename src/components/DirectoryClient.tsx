@@ -13,6 +13,7 @@ type Member = {
   bio: string;
   publicLink?: string | null;
   location?: string | null;
+  locations?: string[];
   roles: string[];
   experienceLevel?: string | null;
   featured: boolean;
@@ -79,9 +80,9 @@ function MemberCard({ member, isPaid }: { member: Member; isPaid: boolean }) {
 
       {/* Same three-tag scheme as the profile page: where (yellow), level (cream), jobs (mint). */}
       <div className="flex flex-col items-start gap-1.5 mt-2">
-        {member.location && (
-          <span className="text-xs bg-[#FFE08A] text-brand-green px-2 py-0.5 rounded-full">{member.location}</span>
-        )}
+        {(member.locations?.length ? member.locations : member.location ? [member.location] : []).map((place) => (
+          <span key={place} className="text-xs bg-[#FFE08A] text-brand-green px-2 py-0.5 rounded-full">{place}</span>
+        ))}
         {member.experienceLevel && (
           <span className="text-xs bg-brand-cream text-brand-green px-2 py-0.5 rounded-full">
             {member.experienceLevel}
@@ -133,7 +134,7 @@ export default function DirectoryClient({
 
   const locations = useMemo(() => {
     const set = new Set<string>();
-    members.forEach((m) => m.location && set.add(m.location));
+    members.forEach((m) => (m.locations?.length ? m.locations : m.location ? [m.location] : []).forEach((place) => set.add(place)));
     return Array.from(set).sort();
   }, [members]);
 
@@ -168,7 +169,7 @@ export default function DirectoryClient({
       const name = `${m.firstName} ${m.lastName}`.toLowerCase();
       if (isPaid && q && !name.includes(q) && !m.roles?.join(" ").toLowerCase().includes(q)) return false;
       if (mediumFilter && !m.mediums?.includes(mediumFilter)) return false;
-      if (locationFilter && m.location !== locationFilter) return false;
+      if (locationFilter && !(m.locations?.length ? m.locations : m.location ? [m.location] : []).includes(locationFilter)) return false;
       if (roleFilter && !m.roles?.includes(roleFilter)) return false;
       if (isPaid && levelFilter && m.experienceLevel !== levelFilter) return false;
       if (isPaid && availFilter && m.availability !== availFilter) return false;

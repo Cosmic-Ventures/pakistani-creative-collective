@@ -6,6 +6,7 @@ export type SpotlightCreative = {
   lastName: string;
   headshot: string | null;
   location: string | null;
+  locations?: string[];
   roles: string[];
   experienceLevel: string | null;
   bio: string;
@@ -42,11 +43,9 @@ export default function SpotlightProfile({ creatives }: { creatives: SpotlightCr
               <div className="min-w-0">
                 <p className="font-heading font-bold text-xl leading-tight">{name}</p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  {c.location && (
-                    <span className="text-[11px] uppercase font-semibold bg-[#FFE08A] text-brand-green px-2.5 py-0.5 rounded-full">
-                      {c.location}
-                    </span>
-                  )}
+                  {(c.locations?.length ? c.locations : c.location ? [c.location] : []).map((place) => (
+                    <span key={place} className="text-[11px] uppercase font-semibold bg-[#FFE08A] text-brand-green px-2.5 py-0.5 rounded-full">{place}</span>
+                  ))}
                   {c.experienceLevel && (
                     <span className="text-[11px] uppercase font-semibold bg-brand-cream text-brand-green px-2.5 py-0.5 rounded-full">
                       {c.experienceLevel}

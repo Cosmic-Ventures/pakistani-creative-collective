@@ -10,6 +10,7 @@ import {
 import { saveEnrollmentDraft, discardEnrollmentDraft } from "@/lib/enroll-draft-actions";
 import { withSubmitFallback } from "@/lib/submit-fallback";
 import { HeadshotUpload } from "@/components/HeadshotUpload";
+import LocationPicker from "@/components/LocationPicker";
 import { EXPERIENCE_LEVELS, EXPERIENCE_TIERS } from "@/lib/experience-levels";
 import {
   ROLE_CATEGORIES,
@@ -770,14 +771,7 @@ export default function EnrollForm({
             values={values}
             update={update}
           />
-          <TextField
-            name="location"
-            label="Public Location"
-            hint="Shown on your public profile, e.g. city/state only"
-            placeholder="e.g. NJ/NYC"
-            values={values}
-            update={update}
-          />
+          <LocationPicker initial={asStringArray(d.locations).length ? asStringArray(d.locations) : values.location ? [values.location] : []} />
           <SelectField name="howHeard" label="How did you hear about the PCC?" options={HOW_HEARD} values={values} update={update} />
           {values.howHeard === REFERRAL_TRIGGER && (
             <TextField

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { updateCreativeProfile } from "@/lib/admin-actions";
+import LocationPicker from "@/components/LocationPicker";
 
 type WorkSample = { title?: string; medium?: string; year?: string; role?: string; link?: string };
 
@@ -140,7 +141,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 const onOff = (v: boolean) => (v ? "On" : "Off");
 
-export function AdminProfileEditForm({ creative: c, workSamples }: { creative: CreativeForForm; workSamples: WorkSample[] }) {
+export function AdminProfileEditForm({ creative: c, workSamples, locations }: { creative: CreativeForForm; workSamples: WorkSample[]; locations: string[] }) {
   // Only the flags that bypass a dedicated review flow (feature requests,
   // community moderation) get controlled state — everything else stays
   // uncontrolled/defaultValue. This lets the confirm step call out exactly
@@ -198,7 +199,7 @@ export function AdminProfileEditForm({ creative: c, workSamples }: { creative: C
           <Field label="Email" name="email" defaultValue={c.email} />
           <Field label="Phone" name="phone" defaultValue={c.phone} />
           <Field label="Address (private)" name="address" defaultValue={c.address} />
-          <Field label="Public location" name="location" defaultValue={c.location} />
+          <LocationPicker dark initial={locations.length ? locations : c.location ? [c.location] : []} />
           <Field label="How they heard about PCC" name="howHeard" defaultValue={c.howHeard} />
           <Field label="Referred by" name="referralName" defaultValue={c.referralName} />
         </Group>

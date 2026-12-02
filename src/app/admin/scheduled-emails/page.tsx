@@ -70,7 +70,7 @@ export default async function ScheduledEmailsPage({
       {showForm && (
         <div className="mb-10">
           <h3 className="text-sm font-semibold text-white mb-3">{editing ? `Editing: ${editing.name}` : "New scheduled email"}</h3>
-          <ScheduledEmailForm key={editing?.id ?? "new"} initial={initial} segments={MASS_EMAIL_SEGMENTS} />
+          <ScheduledEmailForm key={editing?.id ?? "new"} initial={initial} segments={MASS_EMAIL_SEGMENTS.filter((s) => s.id !== "newsletter-opted-in")} />
         </div>
       )}
 

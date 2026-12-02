@@ -84,7 +84,7 @@ export default async function AdminPage() {
       where: { role: "PAID" },
       orderBy: { createdAt: "desc" },
       take: 8,
-      select: { id: true, name: true, email: true, createdAt: true },
+      select: { id: true, name: true, email: true, createdAt: true, creative: { select: { id: true, firstName: true, lastName: true } } },
     }),
     db.commentReport.findMany({
       where: { status: "PENDING" },
@@ -159,8 +159,8 @@ export default async function AdminPage() {
     })),
     ...recentPaidUsers.map((u) => ({
       id: `user-${u.id}`,
-      message: `New paid signup — ${u.name ?? u.email}`,
-      href: "/admin/users?role=PAID",
+      message: `New paid signup — ${u.name ?? u.email}${u.creative ? ` · ${u.creative.firstName} ${u.creative.lastName}` : ""}`,
+      href: `/admin/users/${u.id}`,
       createdAt: u.createdAt,
     })),
     ...recentReports.map((r) => ({

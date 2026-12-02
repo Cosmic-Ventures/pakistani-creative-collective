@@ -12,6 +12,7 @@ export type MassEmailSegment = {
 };
 
 export const MASS_EMAIL_SEGMENTS: MassEmailSegment[] = [
+  { id: "newsletter-opted-in", label: "Newsletter subscribers (opted in)", description: "Only user accounts that explicitly asked to receive PCC newsletters." },
   { id: "all-users", label: "All accounts", description: "Every signed-up user, any role." },
   { id: "unpaid-users", label: "Free accounts", description: "Signed up, not currently subscribed." },
   { id: "paid-users", label: "Paid accounts", description: "Active PCC subscribers." },
@@ -36,4 +37,5 @@ export type MassEmailRecipient = {
   firstName: string;
   name: string;
   detail: string; // role, application status, etc. — shown next to the name
+  newsletterConsent?: boolean;
 };

@@ -6,6 +6,7 @@ import { requireAdmin } from "./session";
 import { easternToDate } from "./eastern-time";
 import { MASS_EMAIL_DEF, unknownVariables } from "./email-templates";
 import { MASS_EMAIL_SEGMENTS } from "./mass-email-constants";
+import { validateEmailImageBlocks } from "./email-content-validation";
 
 export type ScheduledEmailResult = { error: string } | { ok: true; message: string } | null;
 
@@ -35,6 +36,8 @@ export async function saveScheduledEmail(
   if (subject.length > 200 || preheader.length > 200 || body.length > 20_000) {
     return { error: "That's longer than the email limits allow." };
   }
+  const imageError = validateEmailImageBlocks(body);
+  if (imageError) return { error: imageError };
   if (!sendAt) return { error: "Pick a send date and time." };
   const bad = unknownVariables(MASS_EMAIL_DEF, { subject, preheader, body });
   if (bad.length) return { error: `Unknown placeholder${bad.length > 1 ? "s" : ""}: ${bad.map((v) => `{{${v}}}`).join(", ")}` };
