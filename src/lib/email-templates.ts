@@ -15,12 +15,13 @@
  * rewrite, and they'd break if their detail rows were edited away.
  *
  * ── The markup ───────────────────────────────────────────────────────────────
- * Blank line = new paragraph. Beyond that there are exactly three special
+ * Blank line = new paragraph. Beyond that there are four special
  * shapes, chosen so a non-technical editor can't produce broken HTML:
  *
  *   [Button label](https://…)   a paragraph that is only this becomes a button
  *   - Label: value              a block of these becomes mint-labelled rows
  *   {{message}}                 a "block" variable alone becomes a quoted panel
+ *   ![Alt text](https://…)      a hosted image block, HTTPS only
  *
  * Everything else is escaped and set as a paragraph, so pasted text can never
  * smuggle markup into an email. `{{variables}}` are substituted after the
@@ -276,7 +277,10 @@ export const MASS_EMAIL_DEF: EmailTemplateDef = {
   subject: "",
   preheader: "",
   body: "",
-  variables: [{ name: "firstName", description: "Recipient's first name", sample: "Sara" }],
+  variables: [
+    { name: "firstName", description: "Recipient's first name", sample: "Sara" },
+    { name: "unsubscribeUrl", description: "Newsletter preference link, added automatically for opted-in recipients", sample: "https://pcc.aneesatalks.com/newsletter/unsubscribe?token=preview", kind: "url" },
+  ],
 };
 
 export const TEMPLATE_BY_KEY: Record<string, EmailTemplateDef> = Object.fromEntries(
@@ -343,8 +347,14 @@ function safeUrl(raw: string, vars: Record<string, string>): string {
 }
 
 const BUTTON_RE = /^\[([^\]]+)\]\(([^)]+)\)$/;
+const IMAGE_RE = /^!\[([^\]]*)\]\((https:\/\/[^)]+)\)$/i;
 
 function renderBlock(def: EmailTemplateDef, block: string, vars: Record<string, string>): string {
+  const image = block.match(IMAGE_RE);
+  if (image) {
+    const src = safeUrl(image[2], vars);
+    if (src.startsWith("https://")) return `<p style="margin:0 0 16px;"><img src="${escapeHtml(src)}" alt="${substituteEscaped(image[1], vars)}" width="496" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:12px;" /></p>`;
+  }
   const button = block.match(BUTTON_RE);
   if (button) {
     return ctaButton(safeUrl(button[2], vars), substituteEscaped(button[1], vars));
@@ -388,7 +398,7 @@ export function renderTemplate(
   values: Record<string, string>
 ): { subject: string; html: string } {
   // `siteUrl` is available to every template without each one declaring it.
-  const vars = { siteUrl: appUrl(), ...values };
+  const vars: Record<string, string> = { siteUrl: appUrl(), ...values };
 
   const blocks = content.body
     .replace(/\r\n/g, "\n")
@@ -399,6 +409,6 @@ export function renderTemplate(
 
   return {
     subject: substitutePlain(content.subject, vars),
-    html: emailShell(`${blocks.join("\n")}\n${signOff()}`, substituteEscaped(content.preheader, vars)),
+    html: emailShell(`${blocks.join("\n")}\n${vars["unsubscribeUrl"] ? `<p style="margin:24px 0 8px;font-size:12px;color:rgba(255,252,249,0.65);">You received this because you opted in to PCC newsletters. <a href="${escapeHtml(safeUrl(vars["unsubscribeUrl"], vars))}" style="color:#C1F8D3;text-decoration:underline;">Unsubscribe</a></p>` : ""}${signOff()}`, substituteEscaped(content.preheader, vars)),
   };
 }

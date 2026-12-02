@@ -1,7 +1,8 @@
 import { db } from "./db";
+import { getCreativeLocationMap } from "./creative-locations";
 
 const select = {
-  slug: true, firstName: true, lastName: true, headshot: true,
+  id: true, slug: true, firstName: true, lastName: true, headshot: true,
   location: true, roles: true, experienceLevel: true, bio: true,
 } as const;
 
@@ -17,6 +18,7 @@ export async function getSpotlights() {
     take: 4,
     select,
   });
-  if (featured.length) return featured;
-  return db.creative.findMany({ where: { slug: "aneesa-khan", status: "APPROVED" }, select });
+  const creatives = featured.length ? featured : await db.creative.findMany({ where: { slug: "aneesa-khan", status: "APPROVED" }, select });
+  const locations = await getCreativeLocationMap(creatives);
+  return creatives.map((creative) => ({ ...creative, locations: locations.get(creative.id) ?? [] }));
 }

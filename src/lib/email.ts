@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Resend } from "resend";
 import { db } from "./db";
 import { isMissingSchemaError } from "./db-availability";
+import { newsletterToken } from "./newsletter-consent";
 import { getDisplayPrices } from "./stripe";
 import {
   adminEmailShell,
@@ -429,7 +430,7 @@ export async function sendFeatureNotification(firstName: string, email: string, 
 export type MassEmailOutcome = { sent: number; failures: { email: string; error: string }[] };
 
 export async function sendMassEmail(
-  recipients: { email: string; firstName: string }[],
+  recipients: { id?: string; email: string; firstName: string; newsletterConsent?: boolean }[],
   content: TemplateContent
 ): Promise<MassEmailOutcome> {
   if (!process.env.RESEND_API_KEY || recipients.length === 0) return { sent: 0, failures: [] };
@@ -437,7 +438,10 @@ export async function sendMassEmail(
 
   const results = await deliverMany(
     recipients.map((r) => {
-      const { subject, html } = renderTemplate(MASS_EMAIL_DEF, content, { firstName: r.firstName });
+      const unsubscribeUrl = r.id?.startsWith("user:") && r.newsletterConsent
+        ? `${appUrl()}/newsletter/unsubscribe?token=${encodeURIComponent(newsletterToken(r.id.slice("user:".length)))}`
+        : "";
+      const { subject, html } = renderTemplate(MASS_EMAIL_DEF, content, { firstName: r.firstName, unsubscribeUrl });
       return { to: r.email, subject, html, kind: "mass-email", batchId };
     })
   );

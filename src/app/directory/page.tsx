@@ -6,6 +6,7 @@ import { getSpotlights } from "@/lib/spotlight";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import DirectoryClient from "@/components/DirectoryClient";
+import { getCreativeLocationMap } from "@/lib/creative-locations";
 
 export const metadata: Metadata = {
   title: "Directory",
@@ -50,6 +51,8 @@ export default async function DirectoryPage() {
         : {}),
     },
   });
+  const locationMap = await getCreativeLocationMap(creatives);
+  const members = creatives.map((creative) => ({ ...creative, locations: locationMap.get(creative.id) ?? [] }));
 
   return (
     // 10/22 round: same textured green as the profile pages, with white and grey
@@ -93,7 +96,7 @@ export default async function DirectoryPage() {
         </div>
       )}
 
-      <DirectoryClient members={creatives as Parameters<typeof DirectoryClient>[0]["members"]} isPaid={isPaid} />
+      <DirectoryClient members={members as Parameters<typeof DirectoryClient>[0]["members"]} isPaid={isPaid} />
     </div>
     </div>
   );

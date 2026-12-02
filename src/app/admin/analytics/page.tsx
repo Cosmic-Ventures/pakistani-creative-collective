@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCreativeLocationMap } from "@/lib/creative-locations";
 import { db } from "@/lib/db";
 import { POST_CATEGORY_LABELS } from "@/lib/community-constants";
 
@@ -119,12 +120,17 @@ export default async function AnalyticsPage() {
     _count: true,
   });
 
-  const locationBreakdownRaw = await db.creative.groupBy({
-    by: ["location"],
-    where: { status: "APPROVED", location: { not: null } },
-    _count: true,
+  const locationRows = await db.creative.findMany({
+    where: { status: "APPROVED" },
+    select: { id: true, location: true },
   });
-  const locationBreakdown = [...locationBreakdownRaw].sort((a, b) => b._count - a._count);
+  const locationCounts = new Map<string, number>();
+  const locationsByCreative = await getCreativeLocationMap(locationRows);
+  for (const row of locationRows) {
+    const places = locationsByCreative.get(row.id) ?? (row.location ? [row.location] : []);
+    for (const place of new Set(places)) locationCounts.set(place, (locationCounts.get(place) ?? 0) + 1);
+  }
+  const locationBreakdown = [...locationCounts].map(([location, count]) => ({ location, count })).sort((a, b) => b.count - a.count);
 
   return (
     <div className="space-y-8">
@@ -205,7 +211,7 @@ export default async function AnalyticsPage() {
             {locationBreakdown.map((l) => (
               <div key={l.location} className="flex items-center justify-between text-sm">
                 <span className="text-stone-300">{l.location}</span>
-                <span className="text-stone-500">{l._count}</span>
+                <span className="text-stone-500">{l.count}</span>
               </div>
             ))}
             {locationBreakdown.length === 0 && <p className="text-stone-600 text-sm">No data yet</p>}

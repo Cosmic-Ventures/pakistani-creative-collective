@@ -7,6 +7,7 @@ import { sendEnrollmentNotification } from "./email";
 import { shortExperienceLevel } from "./experience-levels";
 import { discardEnrollmentDraft } from "./enroll-draft-actions";
 import { getSession } from "./session";
+import { saveCreativeLocations } from "./creative-locations";
 
 function toSlug(first: string, last: string): string {
   const base = `${first}-${last}`
@@ -78,6 +79,7 @@ const EnrollSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   location: z.string().optional(),
+  locations: z.string().optional(),
   howHeard: z.string().optional(),
   headshotLink: z.string().min(1, "A professional headshot is required"),
   bio: z
@@ -205,6 +207,19 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
     };
   }
 
+  let locations: string[] = [];
+  try {
+    const value = JSON.parse(String(formData.get("locations") ?? "[]"));
+    if (!Array.isArray(value)) throw new Error("invalid locations");
+    locations = [...new Set(value.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))];
+  } catch {
+    return { error: "Choose your locations from the searchable city list and try again." };
+  }
+  if (locations.length > 3 || locations.some((x) => !x.includes(",") || x.length > 160)) {
+    return { error: "Choose up to three city and country locations from the list." };
+  }
+  formData.set("location", locations[0] ?? "");
+
   // Every applicant is signed in to reach this action, so the new listing
   // should always be linked to their account (Creative.userId is unique) —
   // without this, the admin Users tab and the member's own "My Profile" tab
@@ -285,8 +300,9 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
     return trimmed ? ensureScheme(trimmed) : undefined;
   };
 
+  let creativeId = "";
   try {
-    await db.creative.create({
+    const created = await db.creative.create({
       data: {
         slug,
         userId: session.userId,
@@ -335,6 +351,7 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
         workSamples: workSamples.length > 0 ? workSamples : undefined,
       },
     });
+    creativeId = created.id;
   } catch (error) {
     // Previously this threw straight through, which surfaces to the applicant
     // as a submit that does nothing at all. Tell them plainly, and leave the
@@ -345,6 +362,12 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
         "Something went wrong saving your application on our side — nothing you typed has been lost. Please try again in a moment, and email pcc@aneesatalks.com if it keeps happening.",
     };
   }
+
+  try {
+    const locationsSaved = await saveCreativeLocations(creativeId, locations);
+    if (!locationsSaved) await db.creative.update({ where: { id: creativeId }, data: { location: locations.join(" · ") || null } });
+  }
+  catch (error) { console.error("[enroll] could not save secondary locations", error); }
 
   await sendEnrollmentNotification({
     firstName: d.firstName,

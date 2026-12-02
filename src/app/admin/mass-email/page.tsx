@@ -16,7 +16,8 @@ export default async function MassEmailPage({
   searchParams: Promise<{ segment?: string }>;
 }) {
   const { segment: rawSegment } = await searchParams;
-  const segment = MASS_EMAIL_SEGMENTS.some((s) => s.id === rawSegment) ? rawSegment! : DEFAULT_SEGMENT_ID;
+  const segments = MASS_EMAIL_SEGMENTS.filter((s) => s.id !== "newsletter-opted-in");
+  const segment = segments.some((s) => s.id === rawSegment) ? rawSegment! : DEFAULT_SEGMENT_ID;
   const recipients = await getSegmentRecipients(segment);
 
   // Previous mass emails, newest first: one row per send, not per recipient.
@@ -71,7 +72,7 @@ export default async function MassEmailPage({
           segment's checkbox choices onto a differently-sized list. */}
       <MassEmailComposer
         key={segment}
-        segments={MASS_EMAIL_SEGMENTS}
+        segments={segments}
         activeSegment={segment}
         recipients={recipients}
       />

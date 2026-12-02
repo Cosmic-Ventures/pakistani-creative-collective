@@ -67,6 +67,13 @@ export default function AuthForm({ mode, action, next }: Props) {
         {mode === "signup" && <p className="text-xs text-brand-brown/40 mt-1">{PASSWORD_HINT}</p>}
       </div>
 
+      {mode === "signup" && (
+        <label className="flex items-start gap-2.5 text-sm text-brand-brown/70 leading-relaxed">
+          <input type="checkbox" name="newsletterConsent" className="mt-1 accent-brand-green" />
+          <span>Send me occasional Pakistani Creative Collective news and newsletters. I can unsubscribe at any time.</span>
+        </label>
+      )}
+
       <button
         type="submit"
         disabled={pending}

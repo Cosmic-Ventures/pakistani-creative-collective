@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { dbMock, redirectMock, sendEnrollmentNotificationMock, discardEnrollmentDraftMock, getSessionMock } = vi.hoisted(() => ({
-  dbMock: { creative: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() } },
+  dbMock: { creative: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() }, creativeLocation: { deleteMany: vi.fn(), createMany: vi.fn() }, $transaction: vi.fn() },
   redirectMock: vi.fn(),
   sendEnrollmentNotificationMock: vi.fn(async () => {}),
   discardEnrollmentDraftMock: vi.fn(async () => {}),
@@ -33,6 +33,7 @@ beforeEach(() => {
   dbMock.creative.findMany.mockResolvedValue([]);
   dbMock.creative.findUnique.mockResolvedValue(null);
   getSessionMock.mockResolvedValue(SIGNED_IN_SESSION);
+  dbMock.$transaction.mockImplementation(async (fn: (tx: typeof dbMock) => unknown) => fn(dbMock));
 });
 
 describe("enrollAction", () => {
@@ -169,7 +170,7 @@ describe("enrollAction", () => {
         bio: LONG_BIO,
         experienceLevel: "Established (5–8 years)",
         availability: "Available now",
-        location: "Los Angeles, CA",
+        locations: JSON.stringify(["Los Angeles, United States"]),
         travel: "Will travel/open to international work",
         roles: ["Director", "Writer"],
         mediums: ["Short Film"],
@@ -186,7 +187,7 @@ describe("enrollAction", () => {
           userId: "user-1",
           firstName: "Sara",
           lastName: "Khan",
-          location: "Los Angeles, CA",
+          location: "Los Angeles, United States",
           travel: "Will travel/open to international work",
           roles: ["Director", "Writer"],
           mediums: ["Short Film"],
@@ -201,7 +202,7 @@ describe("enrollAction", () => {
         lastName: "Khan",
         email: "sara@example.com",
         bio: LONG_BIO,
-        location: "Los Angeles, CA",
+        location: "Los Angeles, United States",
         roles: ["Director", "Writer"],
         experienceLevel: "Established",
       })
@@ -286,7 +287,7 @@ describe("enrollAction", () => {
         website: "   ",
         instagram: "",
         phone: "",
-        location: "  Karachi  ",
+        locations: JSON.stringify(["Karachi, Pakistan"]),
       })
     );
 
@@ -294,7 +295,7 @@ describe("enrollAction", () => {
     expect(data.website).toBeUndefined();
     expect(data.instagram).toBeUndefined();
     expect(data.phone).toBeUndefined();
-    expect(data.location).toBe("Karachi");
+    expect(data.location).toBe("Karachi, Pakistan");
   });
 
   // Work-sample roles come from a multi-select whose values contain spaces

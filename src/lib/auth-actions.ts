@@ -8,6 +8,7 @@ import { db } from "./db";
 import { PasswordSchema } from "./password-rules";
 import { createSession, deleteSession } from "./session";
 import { safeRedirectPath } from "./safe-redirect";
+import { isMissingSchemaError } from "./db-availability";
 
 const SignupSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -15,6 +16,7 @@ const SignupSchema = z.object({
   // Shared with the password-reset flow, so a password you can't sign up with
   // is also one you can't reset to.
   password: PasswordSchema,
+  newsletterConsent: z.boolean().default(false),
 });
 
 const LoginSchema = z.object({
@@ -64,6 +66,7 @@ export async function signupAction(
     name: formData.get("name"),
     email: formData.get("email"),
     password: formData.get("password"),
+    newsletterConsent: formData.get("newsletterConsent") === "on",
   });
 
   if (!parsed.success) {
@@ -71,6 +74,14 @@ export async function signupAction(
   }
 
   const { name, email, password } = parsed.data;
+
+  if (parsed.data.newsletterConsent) {
+    try { await db.newsletterSubscription.count(); }
+    catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      return { error: "Newsletter signup is being set up. Uncheck that option to create your account now; you can opt in later." };
+    }
+  }
 
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) return { error: "An account with that email already exists." };
@@ -82,6 +93,9 @@ export async function signupAction(
   const user = await db.user.create({
     data: { name, email, passwordHash, earlyAccess },
   });
+  if (parsed.data.newsletterConsent) {
+    await db.newsletterSubscription.create({ data: { userId: user.id } });
+  }
 
   await createSession({ userId: user.id, email: user.email, role: user.role, name: user.name });
   refreshLayout();

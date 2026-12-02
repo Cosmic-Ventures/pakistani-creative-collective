@@ -111,6 +111,7 @@ model User {
   bookmarks       Bookmark[]
   enrollmentDraft EnrollmentDraft?
   passwordResets  PasswordResetToken[]
+  newsletterSubscription NewsletterSubscription?
 }
 
 /// A mass email composed ahead of time and sent automatically at `sendAt`.
@@ -188,6 +189,16 @@ model PasswordResetToken {
   @@index([userId])
 }
 
+model NewsletterSubscription {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  optedIn   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([optedIn])
+}
+
 /// A partially-completed enrollment application, saved by a signed-in user so
 /// they can come back and finish it later (08/08 client round) — available to
 /// free and paid accounts alike. One draft per user, removed once the
@@ -227,6 +238,7 @@ model Creative {
   bio             String        @db.Text
   publicLink      String?       // single link chosen by creative
   location        String?       // city/state — safe to show publicly, distinct from full `address`
+  locationEntries CreativeLocation[]
   roles           String[]      // shown publicly as a combined pill; shown individually to paid users
   experienceLevel String?       // shown publicly as a badge
 
@@ -286,6 +298,19 @@ model Creative {
   comments        Comment[]        @relation("CommentAuthor")
   commentReports  CommentReport[]  @relation("CommentReporter")
   bookmarkedBy    Bookmark[]       @relation("BookmarkedCreative")
+}
+
+model CreativeLocation {
+  id         String   @id @default(cuid())
+  creativeId String
+  creative   Creative @relation(fields: [creativeId], references: [id], onDelete: Cascade)
+  value      String
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@unique([creativeId, value])
+  @@index([creativeId, position])
+  @@index([value])
 }
 
 // ─── Contact Requests ────────────────────────────────────────────────────────

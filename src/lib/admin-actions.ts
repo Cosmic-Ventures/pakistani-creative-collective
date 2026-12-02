@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { saveCreativeLocations } from "./creative-locations";
 import { db } from "./db";
 import { requireAdmin } from "./session";
 import { sendApprovalEmail, sendRejectionEmail, sendFeatureNotification, sendContactRequestForwardEmail, sendRevisionRequestEmail } from "./email";
@@ -157,6 +158,16 @@ export async function updateCreativeProfile(creativeId: string, formData: FormDa
       .map((s) => s.trim())
       .filter(Boolean);
   const bool = (name: string) => formData.get(name) === "on";
+  let locations = existing.location ? [existing.location] : [];
+  if (formData.has("locations")) {
+    try {
+      const raw = JSON.parse(str("locations"));
+      if (!Array.isArray(raw)) throw new Error("invalid locations");
+      locations = [...new Set(raw.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))];
+    } catch { throw new Error("Choose locations from the city and country catalog."); }
+    if (locations.length > 3 || locations.some((x) => !x.includes(",") || x.length > 160)) throw new Error("Choose up to three city and country locations.");
+  }
+  const locationsSaved = await saveCreativeLocations(creativeId, locations);
 
   const workSamples = [1, 2, 3]
     .map((n) => ({
@@ -179,7 +190,7 @@ export async function updateCreativeProfile(creativeId: string, formData: FormDa
       email: str("email") || existing.email,
       phone: strOrNull("phone"),
       address: strOrNull("address"),
-      location: strOrNull("location"),
+      location: (locationsSaved ? locations[0] : locations.join(" · ")) || null,
       howHeard: strOrNull("howHeard"),
       referralName: strOrNull("referralName"),
       bio: str("bio") || existing.bio,

@@ -7,6 +7,8 @@ import { revalidatePath } from "next/cache";
 import { MASS_EMAIL_DEF, unknownVariables, type TemplateContent } from "./email-templates";
 import type { MassEmailRecipient } from "./mass-email-constants";
 import { segmentRecipients, toFirstName } from "./mass-email-recipients";
+import { validateEmailImageBlocks } from "./email-content-validation";
+import { isMissingSchemaError } from "./db-availability";
 
 const MAX_SUBJECT = 200;
 const MAX_PREHEADER = 200;
@@ -19,7 +21,7 @@ export async function getSegmentRecipients(segmentId: string): Promise<MassEmail
   return segmentRecipients(segmentId);
 }
 
-async function resolveRecipients(ids: string[]): Promise<{ email: string; firstName: string }[]> {
+async function resolveRecipients(ids: string[]): Promise<{ id?: string; email: string; firstName: string; newsletterConsent?: boolean }[]> {
   const userIds = ids.filter((id) => id.startsWith("user:")).map((id) => id.slice("user:".length));
   const creativeIds = ids.filter((id) => id.startsWith("creative:")).map((id) => id.slice("creative:".length));
 
@@ -28,15 +30,22 @@ async function resolveRecipients(ids: string[]): Promise<{ email: string; firstN
   // never the address or name actually used to send it.
   const [users, creatives] = await Promise.all([
     userIds.length
-      ? db.user.findMany({ where: { id: { in: userIds } }, select: { email: true, name: true } })
+      ? db.user.findMany({ where: { id: { in: userIds } }, select: { id: true, email: true, name: true } })
       : Promise.resolve([]),
     creativeIds.length
       ? db.creative.findMany({ where: { id: { in: creativeIds } }, select: { email: true, firstName: true } })
       : Promise.resolve([]),
   ]);
+  let optedInUserIds = new Set<string>();
+  if (userIds.length) {
+    try {
+      const subscriptions = await db.newsletterSubscription.findMany({ where: { userId: { in: userIds }, optedIn: true }, select: { userId: true } });
+      optedInUserIds = new Set(subscriptions.map((s) => s.userId));
+    } catch (error) { if (!isMissingSchemaError(error)) throw error; }
+  }
 
   const combined = [
-    ...users.map((u) => ({ email: u.email, firstName: toFirstName(u.name) })),
+    ...users.map((u) => ({ id: `user:${u.id}`, email: u.email, firstName: toFirstName(u.name), newsletterConsent: optedInUserIds.has(u.id) })),
     ...creatives.map((c) => ({ email: c.email, firstName: c.firstName })),
   ];
 
@@ -63,6 +72,8 @@ function validateContent(content: TemplateContent): string | null {
   if (content.subject.length > MAX_SUBJECT) return `The subject line must be ${MAX_SUBJECT} characters or fewer.`;
   if (content.preheader.length > MAX_PREHEADER) return `The preview text must be ${MAX_PREHEADER} characters or fewer.`;
   if (content.body.length > MAX_BODY) return `The email body must be ${MAX_BODY} characters or fewer.`;
+  const imageError = validateEmailImageBlocks(content.body);
+  if (imageError) return imageError;
 
   const unknown = unknownVariables(MASS_EMAIL_DEF, content);
   if (unknown.length > 0) {
