@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { saveCreativeLocations } from "./creative-locations";
+import { saveCreativeLocations, getCreativeLocationMap, locationsError } from "./creative-locations";
 import { db } from "./db";
 import { requireAdmin } from "./session";
 import { sendApprovalEmail, sendRejectionEmail, sendFeatureNotification, sendContactRequestForwardEmail, sendRevisionRequestEmail } from "./email";
@@ -165,7 +165,9 @@ export async function updateCreativeProfile(creativeId: string, formData: FormDa
       if (!Array.isArray(raw)) throw new Error("invalid locations");
       locations = [...new Set(raw.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))];
     } catch { throw new Error("Choose locations from the city and country catalog."); }
-    if (locations.length > 3 || locations.some((x) => !x.includes(",") || x.length > 160)) throw new Error("Choose up to three city and country locations.");
+    const existingLocations = (await getCreativeLocationMap([{ id: creativeId, location: existing.location }])).get(creativeId) ?? [];
+    const locError = locationsError(locations, existingLocations);
+    if (locError) throw new Error(locError);
   }
   const locationsSaved = await saveCreativeLocations(creativeId, locations);
 
