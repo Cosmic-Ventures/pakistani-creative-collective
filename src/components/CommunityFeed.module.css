@@ -1,0 +1,33 @@
+.tile {
+  container-type: size;
+}
+
+@container (max-height: 185px) {
+  .overlay {
+    padding-block: 0.75rem;
+  }
+
+  .excerpt {
+    display: none;
+  }
+
+  .title {
+    font-size: 1.125rem;
+  }
+}
+
+@container (max-height: 100px) {
+  .overlay {
+    padding-block: 0.25rem;
+  }
+
+  .category,
+  .action {
+    display: none;
+  }
+
+  .title {
+    -webkit-line-clamp: 1;
+    font-size: 0.875rem;
+  }
+}

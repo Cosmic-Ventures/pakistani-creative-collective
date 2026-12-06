@@ -8,6 +8,7 @@ import { togglePostBookmark } from "@/lib/bookmark-actions";
 import { POST_CATEGORY_LABELS, REACTION_LABELS, REACTION_EMOJI, COMMENT_MAX_WORDS } from "@/lib/community-constants";
 import type { PostCategory, ReactionType } from "@prisma/client";
 import { communityCoverUrl, type CommunityCover } from "@/lib/community-cover";
+import styles from "./CommunityFeed.module.css";
 
 const REACTION_TYPES = Object.keys(REACTION_LABELS) as ReactionType[];
 
@@ -101,18 +102,18 @@ function PostTile({
           else open();
         }}
         style={{ aspectRatio: cover ? `${cover.width} / ${cover.height}` : "4 / 3" }}
-        className="group relative block min-h-40 w-full max-h-[26rem] overflow-hidden rounded-3xl bg-brand-green text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-green">
+        className={`${styles.tile} group relative block w-full overflow-hidden rounded-3xl bg-brand-green text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-green`}>
         <Image src={cover ? communityCoverUrl(post.id) : "/brand/vector-cameraman.png"}
           fill unoptimized alt="" loading={eager ? "eager" : "lazy"}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className={cover ? "object-cover" : "object-contain p-8"} />
+          className={cover ? "object-contain" : "object-contain p-8"} />
         <span aria-hidden="true" data-community-overlay
-          className={`absolute inset-0 flex items-end bg-gradient-to-t from-black/95 via-black/65 to-black/10 px-4 py-4 text-brand-cream transition-opacity motion-reduce:transition-none sm:px-5 ${revealed ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}>
+          className={`${styles.overlay} absolute inset-0 flex items-end bg-gradient-to-t from-black/95 via-black/65 to-black/10 px-4 py-4 text-brand-cream transition-opacity motion-reduce:transition-none sm:px-5 ${revealed ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}>
           <span className="block w-full space-y-1.5 [overflow-wrap:anywhere]">
-            <span className="block text-xs font-semibold text-brand-mint">{category}</span>
-            <span className="line-clamp-2 font-heading text-xl leading-tight sm:text-2xl">{post.title}</span>
-            <span className="line-clamp-2 whitespace-pre-line text-sm leading-relaxed">{post.body}</span>
-            <span className="block pt-1 text-xs font-semibold text-brand-mint">{revealed ? "Tap again to read" : "Read post →"}</span>
+            <span className={`${styles.category} block text-xs font-semibold text-brand-mint`}>{category}</span>
+            <span className={`${styles.title} line-clamp-2 font-heading text-xl leading-tight sm:text-2xl`}>{post.title}</span>
+            <span className={`${styles.excerpt} line-clamp-2 whitespace-pre-line text-sm leading-relaxed`}>{post.body}</span>
+            <span className={`${styles.action} block pt-1 text-xs font-semibold text-brand-mint`}>{revealed ? "Tap again to read" : "Read post →"}</span>
           </span>
         </span>
       </button>
