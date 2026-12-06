@@ -67,6 +67,32 @@ describe("createPost", () => {
     dbMock.post.create.mockResolvedValue({});
   });
 
+  const image = "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAGAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAgX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCVACmP/9k=";
+  const post = { category: "RECENT_WORK", title: "Film poster", body: "Our festival artwork." };
+
+  it("stores the cover bytes and image description on the pending post", async () => {
+    await expect(createPost(null, formData({ ...post, coverImage: image, coverAlt: " Green cover " })))
+      .resolves.toEqual({ success: true });
+    expect(dbMock.post.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        cover: { create: { width: 8, height: 6, alt: "Green cover", contents: expect.any(Uint8Array) } },
+      }),
+    });
+  });
+
+  it("rejects an invalid cover before saving anything", async () => {
+    await expect(createPost(null, formData({ ...post, coverImage: "data:image/jpeg;base64,AAAA" })))
+      .resolves.toHaveProperty("error", expect.stringContaining("valid"));
+    expect(dbMock.post.create).not.toHaveBeenCalled();
+  });
+
+  it("returns a usable error when uploads are submitted before the migration", async () => {
+    dbMock.post.create.mockRejectedValueOnce({ code: "P2021" });
+    await expect(createPost(null, formData({ ...post, coverImage: image })))
+      .resolves.toHaveProperty("error", expect.stringContaining("Remove the photo"));
+    expect(sendNewCommunityPostNotificationMock).not.toHaveBeenCalled();
+  });
+
   it("requires region for Available for Work posts", async () => {
     const result = await createPost(
       null,

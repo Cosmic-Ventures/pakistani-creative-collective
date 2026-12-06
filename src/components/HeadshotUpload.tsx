@@ -4,29 +4,7 @@ import { useState } from "react";
 import { MAX_HEADSHOT_BYTES } from "@/lib/enroll-constants";
 import { HeadshotCropper } from "@/components/HeadshotCropper";
 
-/**
- * Downscales and re-encodes the chosen image before it ever leaves the browser.
- * The client asked for uploads up to 8MB, but the picture travels inline as a
- * base64 data URL, which inflates it by ~4/3 — so an 8MB original became a
- * ~10.7MB request body and a ~10.7MB row in the database. Compressing here keeps
- * the accepted-input limit at the 8MB the client specified while what's actually
- * transmitted and stored stays in the low hundreds of KB.
- */
-async function compressImage(file: File, maxDim = 1200, quality = 0.85): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas unavailable");
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  return canvas.toDataURL("image/jpeg", quality);
-}
+import { compressImage } from "@/lib/client-image";
 
 /**
  * A centre square of the image, which is exactly the crop the cropper opens on
