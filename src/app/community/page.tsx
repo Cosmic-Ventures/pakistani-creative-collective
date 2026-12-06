@@ -48,9 +48,6 @@ export default async function CommunityPage() {
         <p className="mt-2 max-w-2xl text-brand-cream/90">
           See what PCC members are making and find collaborators, funding opportunities and available talent.
         </p>
-        <p className="mt-3 text-sm text-brand-mint">
-          Show our collective creativity with cover art that reflects your post and artistic eye, such as an event poster, artwork, or a relevant photo.
-        </p>
       </header>
 
       {myCreative ? (

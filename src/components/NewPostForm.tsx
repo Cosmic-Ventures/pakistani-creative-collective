@@ -144,11 +144,14 @@ export default function NewPostForm() {
 
       <CommunityCoverField image={coverImage} alt={coverAlt} setImage={setCoverImage} setAlt={setCoverAlt}
         processing={coverProcessing} setProcessing={setCoverProcessing} submitting={pending} />
+      {!coverImage && !coverProcessing && (
+        <p className="text-sm text-brand-brown/75">Add a cover photo to submit your post.</p>
+      )}
 
       <div className="flex flex-wrap gap-3 pt-1">
         <button
           type="submit"
-          disabled={pending || coverProcessing}
+          disabled={pending || coverProcessing || !coverImage}
           className="bg-brand-green hover:bg-brand-green/90 disabled:opacity-50 text-brand-cream font-semibold px-5 py-2.5 rounded-full transition-colors text-sm"
         >
           {pending ? "Submitting…" : "Submit for review"}

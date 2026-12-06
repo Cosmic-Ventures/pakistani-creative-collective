@@ -80,6 +80,13 @@ describe("createPost", () => {
     });
   });
 
+  it.each([undefined, ""])("requires a cover before saving or notifying admin", async (coverImage) => {
+    await expect(createPost(null, formData(coverImage === undefined ? post : { ...post, coverImage })))
+      .resolves.toHaveProperty("error", expect.stringContaining("Add a cover photo"));
+    expect(dbMock.post.create).not.toHaveBeenCalled();
+    expect(sendNewCommunityPostNotificationMock).not.toHaveBeenCalled();
+  });
+
   it("rejects an invalid cover before saving anything", async () => {
     await expect(createPost(null, formData({ ...post, coverImage: "data:image/jpeg;base64,AAAA" })))
       .resolves.toHaveProperty("error", expect.stringContaining("valid"));
@@ -89,7 +96,7 @@ describe("createPost", () => {
   it("returns a usable error when uploads are submitted before the migration", async () => {
     dbMock.post.create.mockRejectedValueOnce({ code: "P2021" });
     await expect(createPost(null, formData({ ...post, coverImage: image })))
-      .resolves.toHaveProperty("error", expect.stringContaining("Remove the photo"));
+      .resolves.toHaveProperty("error", expect.stringContaining("Cover uploads are being set up"));
     expect(sendNewCommunityPostNotificationMock).not.toHaveBeenCalled();
   });
 
@@ -121,7 +128,7 @@ describe("createPost", () => {
   it("creates a pending post under the member's own creative and notifies admin", async () => {
     const result = await createPost(
       null,
-      formData({ category: "RECENT_WORK", title: "Wrapped a shoot", body: "Great crew, great result." })
+      formData({ category: "RECENT_WORK", title: "Wrapped a shoot", body: "Great crew, great result.", coverImage: image })
     );
 
     expect(dbMock.post.create).toHaveBeenCalledWith({

@@ -51,7 +51,7 @@ export default function CommunityCoverField({
   const disabled = processing || submitting;
   return (
     <fieldset className="min-w-0 space-y-3 rounded-2xl border border-brand-green/15 bg-brand-green/5 p-4">
-      <legend className="px-1 text-sm font-semibold text-brand-green">Cover photo <span className="font-normal">(optional)</span></legend>
+      <legend className="px-1 text-sm font-semibold text-brand-green">Cover photo <span className="font-normal">(required)</span></legend>
       <input type="hidden" name="coverImage" value={image} />
       {image && (
         <Image src={image} width={560} height={360} unoptimized alt={alt || "Cover photo preview"}

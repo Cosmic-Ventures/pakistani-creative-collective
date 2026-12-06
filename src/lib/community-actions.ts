@@ -73,8 +73,9 @@ export async function createPost(_prev: PostResult | null, formData: FormData): 
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
   const image = formData.get("coverImage");
+  if (!image) return { error: "Add a cover photo before submitting your post." };
   const cover = parseCommunityCover(image, formData.get("coverAlt"));
-  if (image && !cover) return { error: "Choose a valid JPG, PNG or WebP cover photo and try again." };
+  if (!cover) return { error: "Choose a valid JPG, PNG or WebP cover photo and try again." };
 
   // `expiresAt` is a free-form string off the wire, so `new Date(...)` can yield
   // an Invalid Date. Passing that to Prisma throws, which surfaces to the member
@@ -97,12 +98,12 @@ export async function createPost(_prev: PostResult | null, formData: FormData): 
         region: d.region || undefined,
         expiresAt: deadline,
         link: normalizePostLink(d.link) ?? undefined,
-        ...(cover && { cover: { create: cover } }),
+        cover: { create: cover },
       },
     });
   } catch (error) {
-    if (cover && isMissingSchemaError(error)) {
-      return { error: "Cover photos are being set up. Remove the photo to submit your post without a cover." };
+    if (isMissingSchemaError(error)) {
+      return { error: "Cover uploads are being set up. Please try submitting your post again later." };
     }
     // A failed write must read as a message, never as a button that did nothing.
     console.error("[community-post] rejected: database write failed", error);

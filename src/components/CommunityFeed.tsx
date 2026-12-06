@@ -86,22 +86,12 @@ function PostTile({
   const descriptionId = useId();
   const category = POST_CATEGORY_LABELS[post.category];
 
-  if (!post.cover) {
-    return (
-      <button type="button" aria-haspopup="dialog" aria-label={`Open post: ${post.title}`} onClick={open}
-        className="block w-full space-y-2 rounded-3xl border border-brand-green/15 bg-white p-5 text-left text-brand-green transition-colors hover:border-brand-green/50 [overflow-wrap:anywhere]">
-        <span className="inline-block rounded-full bg-brand-mint/45 px-3 py-1 text-xs font-semibold">{category}</span>
-        <span className="block font-heading text-2xl leading-tight">{post.title}</span>
-        <span className="line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-brand-brown/85">{post.body}</span>
-        <span className="block text-xs text-brand-brown/75">{post.creative.firstName} {post.creative.lastName}</span>
-      </button>
-    );
-  }
+  const cover = post.cover;
 
   return (
     <>
-      {post.cover.alt && <span id={descriptionId} className="sr-only">{post.cover.alt}</span>}
-      <button type="button" aria-label={`Open post: ${post.title}`} aria-describedby={post.cover.alt ? descriptionId : undefined}
+      {cover?.alt && <span id={descriptionId} className="sr-only">{cover.alt}</span>}
+      <button type="button" aria-label={`Open post: ${post.title}`} aria-describedby={cover?.alt ? descriptionId : undefined}
         aria-haspopup="dialog"
         onPointerDown={(event) => { pointerType.current = event.pointerType; }}
         onClick={(event) => {
@@ -110,10 +100,12 @@ function PostTile({
           if (tap && !revealed) reveal();
           else open();
         }}
-        style={{ aspectRatio: `${post.cover.width} / ${post.cover.height}` }}
-        className="group relative block min-h-40 w-full max-h-[26rem] overflow-hidden rounded-3xl bg-brand-green/10 text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-green">
-        <Image src={communityCoverUrl(post.id)} fill unoptimized alt="" loading={eager ? "eager" : "lazy"}
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+        style={{ aspectRatio: cover ? `${cover.width} / ${cover.height}` : "4 / 3" }}
+        className="group relative block min-h-40 w-full max-h-[26rem] overflow-hidden rounded-3xl bg-brand-green text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-green">
+        <Image src={cover ? communityCoverUrl(post.id) : "/brand/vector-cameraman.png"}
+          fill unoptimized alt="" loading={eager ? "eager" : "lazy"}
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          className={cover ? "object-cover" : "object-contain p-8"} />
         <span aria-hidden="true" data-community-overlay
           className={`absolute inset-0 flex items-end bg-gradient-to-t from-black/95 via-black/65 to-black/10 px-4 py-4 text-brand-cream transition-opacity motion-reduce:transition-none sm:px-5 ${revealed ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}>
           <span className="block w-full space-y-1.5 [overflow-wrap:anywhere]">
