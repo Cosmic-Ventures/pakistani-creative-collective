@@ -37,7 +37,7 @@ export default async function Nav() {
     // Apply sits last, as a white pill: the one thing we want people to do before launch.
     cta = { href: "/enroll", label: "Apply" };
   } else {
-    links.push({ href: "/directory", label: "Directory" }, { href: "/request", label: "Hire Talent" });
+    links.push({ href: "/directory", label: "Directory" }, { href: "/request", label: "Hire Talent" }, { href: "/jobs", label: "Jobs" });
     // Hidden from paid members, who have nothing to buy — but shown to admins
     // (09/01 round), who get the page as a read-only preview.
     if (!isMember || isAdmin) links.push({ href: "/subscribe", label: "Subscribe" });
@@ -71,7 +71,7 @@ export default async function Nav() {
         </Link>
 
         {/* Desktop / tablet */}
-        <nav className="hidden md:flex items-center gap-5 text-sm">
+        <nav className="hidden lg:flex items-center gap-5 text-sm">
           {links.map((l) => (
             <Link key={l.href} href={l.href} className={linkCls(l.tone)}>
               {l.label}
@@ -86,7 +86,7 @@ export default async function Nav() {
         </nav>
 
         {/* Phone */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           {cta && (
             <Link href={cta.href} className={`${ctaCls} text-sm`}>
               {cta.label}
