@@ -7,7 +7,7 @@ import { toggleReaction, addComment, reportComment, type CommentResult } from "@
 import { togglePostBookmark } from "@/lib/bookmark-actions";
 import { POST_CATEGORY_LABELS, REACTION_LABELS, REACTION_EMOJI, COMMENT_MAX_WORDS } from "@/lib/community-constants";
 import type { PostCategory, ReactionType } from "@prisma/client";
-import { communityCoverUrl, type CommunityCover } from "@/lib/community-cover";
+import { communityCoverAspectRatio, communityCoverUrl, type CommunityCover } from "@/lib/community-cover";
 import styles from "./CommunityFeed.module.css";
 
 const REACTION_TYPES = Object.keys(REACTION_LABELS) as ReactionType[];
@@ -101,7 +101,7 @@ function PostTile({
           if (tap && !revealed) reveal();
           else open();
         }}
-        style={{ aspectRatio: cover ? `${cover.width} / ${cover.height}` : "4 / 3" }}
+        style={{ aspectRatio: communityCoverAspectRatio(cover) }}
         className={`${styles.tile} group relative block w-full overflow-hidden rounded-3xl bg-brand-green text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-green`}>
         <Image src={cover ? communityCoverUrl(post.id) : "/brand/vector-cameraman.png"}
           fill unoptimized alt="" loading={eager ? "eager" : "lazy"}

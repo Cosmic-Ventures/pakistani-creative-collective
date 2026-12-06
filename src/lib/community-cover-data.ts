@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { isMissingSchemaError } from "./db-availability";
-import { COVER_ALT_LIMIT, COVER_MAX_DIMENSION, COVER_STORED_LIMIT, type CommunityCover } from "./community-cover";
+import { COVER_ALT_LIMIT, COVER_MAX_DIMENSION, COVER_STORED_LIMIT, getCoverDimensionError, type CommunityCover } from "./community-cover";
 
 const JPEG_DATA_PREFIX = "data:image/jpeg;base64,";
 const JPEG_DIMENSION_MARKERS = new Set([0xc0, 0xc1, 0xc2]);
@@ -30,7 +30,12 @@ function getJpegDimensions(bytes: Uint8Array) {
   return null;
 }
 
-export function parseCommunityCover(image: FormDataEntryValue | null, alt: FormDataEntryValue | null) {
+type ParsedCommunityCover = { error: string } | { cover: CommunityCover & { contents: Uint8Array<ArrayBuffer> } };
+
+export function parseCommunityCover(
+  image: FormDataEntryValue | null,
+  alt: FormDataEntryValue | null,
+): ParsedCommunityCover | null {
   if (image === null || image === "") return null;
   if (typeof image !== "string" || !image.startsWith(JPEG_DATA_PREFIX)) return null;
 
@@ -39,12 +44,17 @@ export function parseCommunityCover(image: FormDataEntryValue | null, alt: FormD
   const contents = new Uint8Array(Buffer.from(encoded, "base64"));
   if (contents.byteLength > COVER_STORED_LIMIT) return null;
   const size = getJpegDimensions(contents);
-  if (!size || Math.min(size.width, size.height) < 1 || Math.max(size.width, size.height) > COVER_MAX_DIMENSION) return null;
+  if (!size || Math.max(size.width, size.height) > COVER_MAX_DIMENSION) return null;
+  // Resizing can round one edge at the exact aspect ratio limit.
+  const error = getCoverDimensionError(size.width, size.height, 1);
+  if (error) return { error };
 
   return {
-    contents,
-    ...size,
-    alt: typeof alt === "string" ? alt.trim().slice(0, COVER_ALT_LIMIT) : "",
+    cover: {
+      contents,
+      ...size,
+      alt: typeof alt === "string" ? alt.trim().slice(0, COVER_ALT_LIMIT) : "",
+    },
   };
 }
 

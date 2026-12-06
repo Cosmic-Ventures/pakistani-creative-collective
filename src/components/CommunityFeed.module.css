@@ -4,11 +4,11 @@
 
 @container (max-height: 185px) {
   .overlay {
-    padding-block: 0.75rem;
+    padding-block: 0.625rem;
   }
 
   .excerpt {
-    display: none;
+    -webkit-line-clamp: 1;
   }
 
   .title {
