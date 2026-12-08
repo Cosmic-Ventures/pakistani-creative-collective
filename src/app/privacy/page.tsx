@@ -10,7 +10,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="13 August 2026"
+      updated="8 December 2026"
       intro="The Pakistani Creative Collective (“the PCC”) is a curated directory of Pakistani creatives, operated by Aneesa Talks LLC. Keeping members' contact details private is central to how the platform works, so this page explains plainly what we collect, what is visible to whom, and what control you have over it."
     >
       <Section heading="Information we collect">
@@ -34,8 +34,12 @@ export default function PrivacyPage() {
               reference and your subscription status.
             </>,
             <>
-              <strong>Content you post</strong> — Community Dashboard posts, comments and reactions,
-              and any contact requests you send or receive.
+              <strong>Content you submit</strong> — Community Dashboard posts, cover photos, comments and
+              reactions, and any contact requests you send or receive.
+            </>,
+            <>
+              <strong>Creative Jobs information</strong> — listings you publish, applications you send
+              with any notes or optional PDF résumé, and the application statuses set by hiring members.
             </>,
             <>
               <strong>Technical information</strong> — a single sign-in cookie that keeps you logged
@@ -54,32 +58,42 @@ export default function PrivacyPage() {
           items={[
             <>
               <strong>Visible to anyone:</strong> your name, pronouns, location, professional roles,
-              experience level and biography.
+              experience level, headshot and biography.
             </>,
             <>
-              <strong>Visible to paying members only:</strong> your headshot, work samples, notable
-              achievements, languages, availability, preferred project types, previous collaborators,
-              social and portfolio links, and your rate range if you have chosen to share it.
+              <strong>Full profiles:</strong> Paying members can see work samples, education and training,
+              notable achievements, languages, availability, preferred project types, previous collaborators,
+              social and portfolio links, and your rate range if you choose to share it. Featured full profiles
+              can also be viewed by the public.
             </>,
             <>
               <strong>Never shown publicly, and never shared with other members:</strong> your email
-              address, phone number, home address, professional references, education and training
-              details, union or guild memberships, equipment list, and any rate information you have
+              address, phone number, home address, professional references, union or guild memberships, equipment list, and any rate information you have
               not opted to display.
             </>,
           ]}
         />
         <p>
-          Members cannot contact each other directly through the platform. Every contact request is
-          reviewed by Aneesa Talks and forwarded to you, and you decide whether to respond.
+          Requests for an introduction through your directory profile are reviewed by Aneesa Talks
+          and forwarded to you. You decide whether to respond.
         </p>
+      </Section>
+
+      <Section heading="Visibility on Creative Jobs and Community">
+        <p>
+          Anyone can read job listing details. Paid members can see the hiring member’s name.
+          Application notes and any uploaded résumé are available to the hiring member for that role.
+          The applicant and the hiring member can download the résumé through paid access. PCC
+          administrators can see who applied and their application status.
+        </p>
+        <p>Approved Community Dashboard posts and their cover photos are visible to paid members and PCC administrators.</p>
       </Section>
 
       <Section heading="How we use your information">
         <List
           items={[
             "To review your application and, if approved, publish your directory profile.",
-            "To operate the platform: signing you in, running searches, and handling contact requests.",
+            "To operate the platform, including sign-in, search, contact requests, Creative Jobs, and Community.",
             "To take payment for memberships and manage subscriptions.",
             "To send service messages — application updates, contact requests, and notices about your posts or account.",
             "To keep the directory accurate and safe, including reviewing reports of misconduct.",

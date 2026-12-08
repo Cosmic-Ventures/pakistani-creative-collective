@@ -57,19 +57,21 @@ export default async function SubscribeSuccessPage({
         </div>
         <h1 className="font-heading font-bold text-2xl text-brand-green mb-3">You&apos;re subscribed!</h1>
         <p className="text-brand-brown/70 mb-6 leading-relaxed">
-          Welcome to the full Pakistani Creative Collective. You now have access to all profiles, search & filter, and contact requests.
+          Welcome to PCC membership. Explore full profiles and the private Community Dashboard, or head to Creative Jobs to see who’s hiring, apply for roles, and post openings.
         </p>
         {mock && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-6 inline-block">
             Demo mode — payment was simulated. No real charge was made; connect Stripe to accept real payments.
           </p>
         )}
-        <Link
-          href="/directory"
-          className="inline-block bg-brand-green hover:bg-brand-green/90 text-brand-cream font-semibold px-6 py-3 rounded-full transition-colors"
-        >
-          Browse the full directory →
-        </Link>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href="/jobs" className="rounded-full bg-brand-green px-6 py-3 font-semibold text-brand-cream hover:bg-brand-green/90">
+            Explore Creative Jobs
+          </Link>
+          <Link href="/directory" className="rounded-full border border-brand-green/25 px-6 py-3 font-semibold text-brand-green hover:bg-brand-green/5">
+            Browse the directory
+          </Link>
+        </div>
       </div>
     </div>
   );

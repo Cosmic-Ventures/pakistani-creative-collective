@@ -10,7 +10,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="13 August 2026"
+      updated="8 December 2026"
       intro="These terms cover your use of the Pakistani Creative Collective (“the PCC”), a curated directory of Pakistani creatives operated by Aneesa Talks LLC. By creating an account, applying to the directory, or subscribing, you agree to them."
     >
       <Section heading="Who can use the PCC">
@@ -42,7 +42,7 @@ export default function TermsPage() {
       <Section heading="Membership and billing">
         <List
           items={[
-            "Browsing basic profiles is free. Full profiles, search filters, the Community Dashboard and contact requests require a paid membership.",
+            "Browsing basic profiles and open Creative Jobs listings is free. Paid membership includes full profiles, advanced search filters, the private Community Dashboard, and the ability to request introductions, see who’s hiring, apply for roles, and post openings.",
             "Memberships are offered on a monthly or yearly basis and renew automatically until cancelled. The current price is always shown on the subscription page before you pay.",
             "You can cancel at any time from your account. Access continues to the end of the period you have already paid for, and we do not provide partial refunds for unused time.",
             "If we change the price, existing members will be told in advance and the new price applies from the next renewal.",
@@ -53,16 +53,24 @@ export default function TermsPage() {
 
       <Section heading="Contact requests">
         <p>
-          Members do not contact each other directly. Requests are submitted through a profile,
-          reviewed by Aneesa Talks, and forwarded to the creative, who decides whether to respond.
+          Introduction requests submitted through a creative’s directory profile are reviewed by
+          Aneesa Talks and forwarded to the creative, who decides whether to respond.
           Nobody is obliged to reply, and we cannot guarantee a response, an introduction, or any
           outcome from one.
         </p>
       </Section>
 
+      <Section heading="Creative Jobs">
+        <p>
+          Listing details are public. Paid members can see who posted a role, apply, and post openings.
+          Hiring members review applications for their own listings and set their statuses. Applicants
+          and PCC administrators can see those statuses.
+        </p>
+      </Section>
+
       <Section heading="Community Dashboard">
         <p>
-          Posts are reviewed before going live; comments appear immediately and are moderated on a
+          New posts require a cover photo and are reviewed before going live. Comments appear immediately and are moderated on a
           report-and-remove basis. We may remove any post or comment, and may suspend commenting for
           members whose contributions are repeatedly removed. Posts in the “Available for Work” and
           “Seeking Collaborators” categories expire automatically once the date you set has passed.
@@ -87,7 +95,7 @@ export default function TermsPage() {
       <Section heading="Your content">
         <p>
           You keep ownership of everything you submit. You grant us permission to host and display it
-          on the platform as part of the directory, and to show it in accordance with the visibility
+          on the platform, and to show it in accordance with the visibility
           tiers described in our Privacy Policy. Using your profile materials in promotional posts is
           a separate, optional consent you give during the application and can withdraw at any time.
         </p>

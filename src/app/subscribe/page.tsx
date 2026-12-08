@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { db } from "@/lib/db";
 import { isStripeConfigured, getDisplayPrices } from "@/lib/stripe";
 import { createCheckoutSession, simulatePayment } from "@/lib/subscribe-actions";
 import { PricingCard } from "@/components/PricingCard";
@@ -12,17 +11,13 @@ export const metadata: Metadata = { title: "Subscribe" };
 
 export default async function SubscribePage() {
   const session = await getSession();
-  if (!session) redirect("/auth/signup");
   // 09/01 round: "can we make the subscription tab visible for admin login at
   // least". Admins already have access, so subscribing is meaningless for them —
   // but bouncing them to /directory meant the client could never actually look
   // at the page she's selling. Admins get it read-only instead; paid members,
   // who have nothing to review, still get sent back.
-  const isAdminPreview = session.role === "ADMIN";
-  if (session.role === "PAID") redirect("/directory");
-
-  const user = await db.user.findUnique({ where: { id: session.userId } });
-  if (!user) redirect("/auth/signin");
+  const isAdminPreview = session?.role === "ADMIN";
+  if (session?.role === "PAID") redirect("/directory");
 
   const prices = await getDisplayPrices();
 
@@ -39,9 +34,14 @@ export default async function SubscribePage() {
         <div className="text-center mb-8">
           <h1 className="font-heading font-bold text-2xl text-brand-green mb-2">Subscribe to PCC</h1>
           <p className="text-brand-brown/70 text-sm">
-            Unlock full profiles, advanced search, and contact requests. Pick monthly or yearly
-            billing — access is identical either way.
+            Find your next role or build your next crew. Paid membership lets you see who’s hiring,
+            apply for roles, and post openings directly on PCC. Monthly and yearly plans include the same access.
           </p>
+        </div>
+
+        <div className="mb-8">
+          <h2 className="mb-3 text-center text-sm font-semibold text-brand-green">Compare free and paid access</h2>
+          <AccessComparison />
         </div>
 
         <PricingCard
@@ -51,21 +51,22 @@ export default async function SubscribePage() {
           annualAction={createCheckoutSession.bind(null, "annual")}
           simulateAction={simulatePayment}
           preview={isAdminPreview}
+          signupHref={session ? undefined : "/auth/signup?next=%2Fsubscribe"}
         />
 
-        {!isStripeConfigured && (
+        {session && !isStripeConfigured && (
           <div className="text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-6 max-w-md mx-auto text-center">
             Stripe not configured yet — this is a demo flow. Payment will be simulated.
           </div>
         )}
 
-        <div className="mb-6">
-          <p className="text-sm font-semibold text-brand-green mb-3 text-center">What&apos;s included</p>
-          <AccessComparison />
-        </div>
-
-        <p className="text-center text-xs text-brand-brown/40">
-          Payments processed securely by Stripe. Cancel anytime.
+        {!session && (
+          <p className="mb-3 text-center text-sm text-brand-brown/75">
+            Already have an account? <Link href="/auth/signin?next=%2Fsubscribe" className="font-semibold text-brand-green underline">Sign in</Link>
+          </p>
+        )}
+        <p className="text-center text-xs text-brand-brown/60">
+          Payments processed by Stripe. Cancel anytime.
         </p>
         <p className="text-center text-xs text-brand-brown/40 mt-1">
           Are you a creative?{" "}

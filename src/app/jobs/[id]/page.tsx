@@ -74,8 +74,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             </JobForm>
           ) : (
             <>
-              <p className="mt-3 text-sm">A paid PCC membership unlocks applications and shows who posted each role.</p>
-              <Link href={session ? "/account?tab=subscribe" : "/subscribe"} className={`mt-4 ${jobButton}`}>Explore membership</Link>
+              <p className="mt-3 text-sm">Browse the listing for free. Subscribe to see who’s hiring, apply through PCC, and follow your application in My Jobs.</p>
+              <Link href={session ? "/account?tab=subscribe" : "/subscribe"} className={`mt-4 ${jobButton}`}>See plans and pricing</Link>
               {!session && <Link href={`/auth/signin?next=%2Fjobs%2F${id}`} className={`mt-4 block ${jobBack}`}>Already a member? Sign in</Link>}
             </>
           )}

@@ -89,9 +89,10 @@ export default async function DirectoryPage() {
         <div className="bg-brand-green border border-white/70 shadow-lg shadow-black/40 rounded-xl px-5 py-4 mb-8 flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <div className="text-2xl">🔒</div>
           <div className="text-sm text-brand-cream/80">
-            <span className="text-brand-cream font-semibold">You&apos;re browsing in preview mode.</span>{" "}
+            <span className="text-brand-cream font-semibold">You&apos;re browsing with free access.</span>{" "}
             You can see each creative&apos;s photo, name, role, location, and bio, and filter by role,
             medium, and location. Subscribe to unlock full profiles, advanced search, and contact requests.
+            Looking for a role? <Link href="/jobs" className="font-semibold text-brand-cream underline underline-offset-2">Browse Creative Jobs for free</Link>.
           </div>
         </div>
       )}

@@ -41,9 +41,9 @@ export default async function JobsPage() {
             </div>
           ) : jobs && (
             <p className="mt-3 text-sm text-brand-cream/90">
-              Paid members can see who’s hiring, apply and post roles.{" "}
+              Browsing is free. With paid membership you can see who’s hiring, apply for roles, and post your own.{" "}
               <Link href={session ? "/account?tab=subscribe" : "/subscribe"}
-                className="inline-block font-semibold text-brand-cream underline underline-offset-4">Explore membership</Link>
+                className="inline-block font-semibold text-brand-cream underline underline-offset-4">Compare membership plans</Link>
             </p>
           )}
         </div>

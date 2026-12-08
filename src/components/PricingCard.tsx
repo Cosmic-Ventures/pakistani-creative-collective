@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { DisplayPrices } from "@/lib/stripe";
 
 type Plan = "monthly" | "annual";
@@ -12,6 +13,7 @@ export function PricingCard({
   annualAction,
   simulateAction,
   preview = false,
+  signupHref,
 }: {
   isStripeConfigured: boolean;
   // Read from Stripe by the server component that renders this — never
@@ -27,6 +29,7 @@ export function PricingCard({
    * or (in mock mode) rewrite their own role.
    */
   preview?: boolean;
+  signupHref?: string;
 }) {
   const [plan, setPlan] = useState<Plan>("annual");
 
@@ -72,7 +75,12 @@ export function PricingCard({
         {plan === "annual" && <p className="text-xs text-brand-brown/50 mt-1">Billed once a year</p>}
       </div>
 
-      {preview ? (
+      {signupHref ? (
+        <Link href={signupHref}
+          className="block w-full rounded-full bg-brand-green py-3 text-center font-semibold text-brand-cream hover:bg-brand-green/90">
+          Create a free account to subscribe
+        </Link>
+      ) : preview ? (
         <button
           type="button"
           disabled

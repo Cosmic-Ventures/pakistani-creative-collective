@@ -1,4 +1,4 @@
-import { FREE_FEATURES, MEMBER_FEATURES } from "@/lib/membership-features";
+import { FREE_FEATURES, FREE_JOBS_ACCESS, MEMBER_FEATURES, PAID_JOBS_ACCESS, PAID_JOBS_TRACKING } from "@/lib/membership-features";
 
 function Plan({
   title,
@@ -31,11 +31,11 @@ function Plan({
 export default function AccessComparison() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-      <Plan title="Free" items={FREE_FEATURES} className="bg-white border border-brand-green/15" />
+      <Plan title="Free" items={[FREE_JOBS_ACCESS, ...FREE_FEATURES]} className="bg-white border border-brand-green/15" />
       <Plan
-        title="Member"
-        lead="Everything in Free, plus:"
-        items={MEMBER_FEATURES}
+        title="Paid membership"
+        lead="Includes everything in Free"
+        items={[PAID_JOBS_ACCESS, PAID_JOBS_TRACKING, ...MEMBER_FEATURES]}
         className="bg-brand-mint"
       />
     </div>
