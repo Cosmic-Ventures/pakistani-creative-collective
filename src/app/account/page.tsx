@@ -75,6 +75,11 @@ export default async function AccountPage({
             {t.label}
           </Link>
         ))}
+        {isPaid && (
+          <Link href="/account/jobs" className="rounded-xl px-4 py-2 text-sm font-semibold text-brand-brown/60 hover:text-brand-brown">
+            Jobs
+          </Link>
+        )}
       </div>
 
       {tab === "account" && (
