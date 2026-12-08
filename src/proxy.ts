@@ -1,30 +1,7 @@
-/**
- * Coarse routing gate only — NOT the authorization boundary.
- *
- * This runs on the edge, where it can verify the JWT's signature but cannot
- * reach the database. That makes its view of who someone is permanently one
- * step behind: the `role` claim is whatever it was when the token was issued, so
- * a demoted admin would keep sailing through for the 30-day life of their
- * cookie. It therefore checks only that a caller is *signed in*, and every
- * protected page and admin action re-checks the real role against the database
- * via `requireAdmin`/`getSession`.
- */
 import { NextRequest, NextResponse } from "next/server";
-import { jwtVerify } from "jose";
-import { gateEnabled, isPrelaunchAllowed } from "@/lib/site-gate";
-
-const SESSION_COOKIE = "pcc_session";
-
-function sessionKey(): Uint8Array {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("SESSION_SECRET is not set.");
-    }
-    return new TextEncoder().encode("dev-secret-change-in-production-32chars!!");
-  }
-  return new TextEncoder().encode(secret);
-}
+import { SESSION_COOKIE, resolveSessionUser, verifySessionToken } from "@/lib/session";
+import { canBrowseSite, gateEnabled, isPrelaunchAllowed, isSubscribePath } from "@/lib/site-gate";
+import { trialActive } from "@/lib/trial-access";
 
 // Routes that require *a* signed-in user. Which role they need is decided
 // server-side, against the database, by the page or action itself.
@@ -37,46 +14,22 @@ export async function proxy(req: NextRequest) {
   // the user back from the gate with no token and an "expired link" message.
   const returnTo = `${pathname}${search}`;
   const token = req.cookies.get(SESSION_COOKIE)?.value;
+  const identity = await verifySessionToken(token);
 
-  let signedIn = false;
-  let claimedRole: string | undefined;
-  if (token) {
-    try {
-      const { payload } = await jwtVerify(token, sessionKey());
-      signedIn = true;
-      claimedRole = (payload as { role?: string }).role;
-    } catch {
-      // invalid/expired token — treat as logged out
+  if (gateEnabled() && !isPrelaunchAllowed(pathname)) {
+    // Approval can change while a login cookie is still valid. Check it live.
+    const session = identity && (identity.role === "ADMIN" || trialActive())
+      ? await resolveSessionUser(identity)
+      : null;
+
+    const restricted = isSubscribePath(pathname) || pathname === "/admin"
+      || pathname.startsWith("/admin/") || pathname.startsWith("/api/admin/");
+    if (!canBrowseSite(session) || (restricted && session?.role !== "ADMIN")) {
+      return NextResponse.redirect(new URL("/enroll", req.url));
     }
   }
 
-  // ── Pre-launch curtain ─────────────────────────────────────────────────────
-  // The home page and application are public; other tabs stay hidden until
-  // launch. Admins keep full access. This uses the JWT's role claim because it
-  // runs on the edge; it is not an authorization boundary.
-  if (gateEnabled() && claimedRole !== "ADMIN" && !isPrelaunchAllowed(pathname)) {
-    return NextResponse.redirect(new URL("/enroll", req.url));
-  }
-
-  // NOTE: there is deliberately no "already signed in, bounce away from the auth
-  // pages" rule here any more, and it must not be reintroduced at the edge.
-  //
-  // This runs where the database is unreachable, so the only thing it can check
-  // is the JWT's signature. `getSession` — which every page and action uses —
-  // additionally requires the user row to still exist. The two therefore
-  // disagree whenever a cookie is valid but the account is gone (or the database
-  // is briefly unavailable), and the disagreement locked people out: the edge
-  // bounced them off /auth/signin while every page rendered them as signed out,
-  // so the header offered "Sign in", clicking it went nowhere, and the only
-  // escape was clearing cookies. Reported as "works in incognito, glitches in my
-  // own browser".
-  //
-  // The redirect now lives on the auth pages themselves (src/app/auth/*/page.tsx),
-  // which resolve the session against the database and so can never contradict
-  // the header they are rendered next to.
-
-  // Bounce anonymous visitors to sign-in. Role is enforced past this point.
-  if (SIGNED_IN_ROUTES.some((r) => pathname.startsWith(r)) && !signedIn) {
+  if (SIGNED_IN_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`)) && !identity) {
     return NextResponse.redirect(new URL("/auth/signin?next=" + encodeURIComponent(returnTo), req.url));
   }
 

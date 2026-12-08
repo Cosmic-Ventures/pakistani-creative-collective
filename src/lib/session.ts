@@ -5,7 +5,7 @@ import type { UserRole } from "@prisma/client";
 import { db } from "./db";
 import { trialActive } from "./trial-access";
 
-const SESSION_COOKIE = "pcc_session";
+export const SESSION_COOKIE = "pcc_session";
 
 // Resolved lazily rather than at module load, so a missing secret surfaces as a
 // clear runtime error instead of breaking the build.
@@ -38,6 +38,7 @@ type SessionPayload = {
   name?: string | null;
   /** True when PAID is only the founding-member trial, not a real subscription. */
   trial?: boolean;
+  previewMember?: boolean;
 };
 
 export async function createSession(payload: SessionPayload) {
@@ -62,23 +63,26 @@ export async function createSession(payload: SessionPayload) {
 // promotions, cancellations) apply immediately instead of after re-login.
 // Cookie mutation is not allowed during server-component render, so the
 // stale cookie is left alone — reading the DB here makes it not matter.
-// Nothing at the edge can do this check (proxy.ts has no database), which is why
-// the auth pages, not proxy.ts, decide whether a visitor is already signed in.
+// The auth pages check the same database-backed session before redirecting.
 // cache() memoizes per request: layout + page + actions share one query.
 export const getSession = cache(async (): Promise<SessionPayload | null> => {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
+  const identity = await verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);
+  return identity ? resolveSessionUser(identity) : null;
+});
 
-  let jwt: SessionPayload;
+export async function verifySessionToken(token: string | undefined): Promise<SessionPayload | null> {
+  if (!token) return null;
+  const key = sessionKey();
   try {
-    const { payload } = await jwtVerify(token, sessionKey());
-    jwt = payload as unknown as SessionPayload;
+    const { payload } = await jwtVerify(token, key);
+    if (typeof payload.userId !== "string") return null;
+    return payload as unknown as SessionPayload;
   } catch {
-    // Bad signature or expired — genuinely not signed in, and not noteworthy.
     return null;
   }
+}
 
+export async function resolveSessionUser(jwt: SessionPayload): Promise<SessionPayload | null> {
   try {
     const user = await db.user.findUnique({
       where: { id: jwt.userId },
@@ -92,12 +96,16 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
       console.error(`[session] valid token for a user that no longer exists: ${jwt.userId}`);
       return null;
     }
-    // Founding-member trial (see trial-access.ts): an approved, linked creative
-    // reads as PAID everywhere that checks the session until the trial ends.
-    if (user.role === "UNPAID" && user.creative?.status === "APPROVED" && trialActive()) {
-      return { ...jwt, role: "PAID", name: user.name ?? jwt.name, trial: true };
-    }
-    return { ...jwt, role: user.role, name: user.name ?? jwt.name };
+    const previewMember = user.creative?.status === "APPROVED" && trialActive();
+    const trial = previewMember && user.role === "UNPAID";
+    return {
+      userId: jwt.userId,
+      email: jwt.email,
+      role: trial ? "PAID" : user.role,
+      name: user.name ?? jwt.name,
+      ...(previewMember ? { previewMember: true } : {}),
+      ...(trial ? { trial: true } : {}),
+    };
   } catch (error) {
     // Previously this shared a bare `catch { return null }` with the signature
     // check, so a database problem was indistinguishable from being logged out —
@@ -107,16 +115,14 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
     console.error("[session] could not resolve the session — database unreachable?", error);
     return null;
   }
-});
+}
 
 /**
  * Authorization gate for anything only an admin may do.
  *
  * Every admin Server Action calls this. They are ordinary POST endpoints, so
  * being rendered on a protected route is not by itself protection — and the
- * route guard in `proxy.ts` can only read the JWT, whose `role` claim goes stale
- * the moment someone is demoted. `getSession` reads the role from the database
- * on every request, so this is the check that actually holds.
+ * routing guard in `proxy.ts` only controls which pages are reachable.
  */
 export async function requireAdmin(): Promise<SessionPayload> {
   const session = await getSession();

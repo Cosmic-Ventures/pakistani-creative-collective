@@ -11,7 +11,7 @@ import { usePathname } from "next/navigation";
 export default function MobileMenu({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   return (
-    <details key={pathname} className="md:hidden relative group">
+    <details key={pathname} className="relative group">
       <summary
         aria-label="Menu"
         className="list-none cursor-pointer select-none w-11 h-11 grid place-items-center rounded-lg text-brand-cream hover:bg-brand-cream/10 [&::-webkit-details-marker]:hidden"

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { isMissingSchemaError } from "@/lib/db-availability";
 import { dateToEastern, formatEastern } from "@/lib/eastern-time";
-import { MASS_EMAIL_SEGMENTS } from "@/lib/mass-email-constants";
-import { TRIAL_ENDS_AT, TRIAL_STARTS_AT } from "@/lib/trial-access";
+import { MASS_EMAIL_SEGMENTS, PREVIEW_EMAIL_SEGMENT } from "@/lib/mass-email-constants";
+import { TRIAL_STARTS_AT } from "@/lib/trial-access";
 import { cancelScheduledEmail, deleteScheduledEmail } from "@/lib/scheduled-email-actions";
 import ScheduledEmailForm from "@/components/admin/ScheduledEmailForm";
 
@@ -46,7 +46,7 @@ export default async function ScheduledEmailsPage({
         preheader: editing.preheader, body: editing.body, sendAtEastern: dateToEastern(editing.sendAt),
       }
     : {
-        name: "", segmentId: "creative-approved", subject: "", preheader: "", body: "",
+        name: "", segmentId: PREVIEW_EMAIL_SEGMENT, subject: "", preheader: "", body: "",
         sendAtEastern: dateToEastern(TRIAL_STARTS_AT),
       };
 
@@ -59,12 +59,11 @@ export default async function ScheduledEmailsPage({
         </Link>
       </div>
       <p className="text-xs text-stone-500 mb-2 max-w-2xl">
-        Write an email now, pick when it goes out, and it sends itself (within about 5 minutes of that time).
+        Write an email now, pick when it goes out, and the next scheduled job sends it once the time has arrived.
         Change or cancel it any time before then. Sent mail appears under Sent Emails.
       </p>
       <p className="text-xs text-amber-400 bg-amber-950/30 border border-amber-800/60 rounded-lg px-4 py-2.5 mb-6 max-w-2xl">
-        Founding-member premium access turns on <strong>{formatEastern(TRIAL_STARTS_AT)}</strong> and ends{" "}
-        <strong>{formatEastern(TRIAL_ENDS_AT)}</strong>. Schedule the announcement for the start time so members hear about it the moment it begins. Moving the start time itself is a code change.
+        The private preview opens <strong>{formatEastern(TRIAL_STARTS_AT)}</strong> and ends at public launch. Emails for Private preview members can send only while the preview is open.
       </p>
 
       {showForm && (

@@ -8,7 +8,6 @@ import { manageSubscriptionPortal, createCheckoutSession, simulatePayment } from
 import { getDisplayPrices, isStripeConfigured } from "@/lib/stripe";
 import { toggleProfileBookmark, togglePostBookmark } from "@/lib/bookmark-actions";
 import { ProfileEditForm } from "@/components/ProfileEditForm";
-import { TRIAL_ENDS_LABEL } from "@/lib/trial-access";
 import SupportForm from "@/components/SupportForm";
 import { PricingCard } from "@/components/PricingCard";
 import { getCreativeLocationMap } from "@/lib/creative-locations";
@@ -105,7 +104,7 @@ export default async function AccountPage({
                       ? "text-amber-700 bg-amber-50 border-amber-300"
                       : "text-brand-brown/60 bg-brand-green/5 border-brand-green/15"
                   }`}>
-                    {onTrial ? `Founding member · premium until ${TRIAL_ENDS_LABEL}` : user.role === "PAID" ? "Paid subscriber" : user.role === "ADMIN" ? "Admin" : "Free"}
+                    {onTrial ? "Private preview · complimentary access until public launch" : user.role === "PAID" ? "Paid subscriber" : user.role === "ADMIN" ? "Admin" : "Free"}
                   </span>
                 </dd>
               </div>

@@ -1,13 +1,10 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
-import { gateEnabled } from "@/lib/site-gate";
+import { canBrowseSite } from "@/lib/site-gate";
 
 export default async function Footer() {
   const session = await getSession();
-  const isAdmin = session?.role === "ADMIN";
-  // 11/12: match Nav.tsx — while the gate is up, don't link a non-admin to a
-  // page the proxy will just bounce them back from.
-  const prelaunch = gateEnabled() && !isAdmin;
+  const prelaunch = !canBrowseSite(session);
 
   return (
     <footer className="border-t border-brand-green/15 mt-auto py-8 px-4 print:hidden">

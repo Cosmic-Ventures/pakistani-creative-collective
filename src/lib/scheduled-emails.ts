@@ -1,5 +1,7 @@
 import { db } from "./db";
 import { sendMassEmail } from "./email";
+import { PREVIEW_EMAIL_SEGMENT } from "./mass-email-constants";
+import { trialActive } from "./trial-access";
 import { segmentRecipients } from "./mass-email-recipients";
 
 /**
@@ -17,6 +19,7 @@ export async function runDueScheduledEmails(now: Date = new Date()): Promise<{ i
 
   const results: { id: string; sent: number }[] = [];
   for (const email of due) {
+    if (email.segmentId === PREVIEW_EMAIL_SEGMENT && !trialActive(now)) continue;
     const claim = await db.scheduledEmail.updateMany({
       where: { id: email.id, status: "scheduled" },
       data: { status: "sending" },

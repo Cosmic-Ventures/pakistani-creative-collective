@@ -8,6 +8,7 @@ import { jobBack, jobButton, jobField, jobPanel } from "@/components/jobs/job-st
 import { createJob } from "@/lib/job-actions";
 import { JOB_COUNTRIES } from "@/lib/job-locations";
 import { hasJobsAccess, JOB_TYPES } from "@/lib/jobs";
+import { gateEnabled } from "@/lib/site-gate";
 import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Post a Role" };
@@ -21,7 +22,9 @@ export default async function NewJobPage() {
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
       <Link href="/jobs" className={jobBack}>← All creative jobs</Link>
       <h1 className="mb-2 mt-5 font-heading text-4xl text-brand-green">Post a role</h1>
-      <p className="mb-6 text-brand-brown/80">Your listing is public. Paid members can see your name and apply through PCC.</p>
+      <p className="mb-6 text-brand-brown/80">{gateEnabled()
+          ? "Preview members can see your listing and apply through PCC. The listing becomes public at launch."
+          : "Your listing is public. Paid members can see your name and apply through PCC."}</p>
       <JobForm action={createJob} submit="Publish role" buttonClass={jobButton} className={`${jobPanel} space-y-5`}>
         <JobProfileField userId={session.userId} accountName={session.name} />
         <label className="block space-y-1 text-sm font-semibold">

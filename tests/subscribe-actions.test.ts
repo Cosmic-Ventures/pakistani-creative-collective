@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 
 const { dbMock, redirectMock, getSessionMock, createSessionMock, stripeMock, revalidatePathMock } = vi.hoisted(() => ({
   revalidatePathMock: vi.fn(),
@@ -30,6 +30,18 @@ import { createCheckoutSession, simulatePayment, manageSubscriptionPortal } from
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("PUBLIC_LAUNCH", "true");
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+it("keeps checkout and simulated payment closed during private preview", async () => {
+  vi.stubEnv("PUBLIC_LAUNCH", "false");
+  getSessionMock.mockResolvedValue({ userId: "user-1", role: "UNPAID" });
+  await createCheckoutSession("monthly");
+  await simulatePayment();
+  expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+  expect(dbMock.user.update).not.toHaveBeenCalled();
 });
 
 describe("simulatePayment", () => {

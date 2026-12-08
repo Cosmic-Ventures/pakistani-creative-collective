@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { gateEnabled } from "./site-gate";
 import { db } from "./db";
 import { getSession, createSession } from "./session";
 import { stripe, PRICE_MONTHLY, PRICE_ANNUAL, isStripeConfigured } from "./stripe";
@@ -18,7 +19,7 @@ function alreadyHasAccess(role: string): boolean {
 
 export async function createCheckoutSession(plan: "monthly" | "annual") {
   const session = await getSession();
-  if (!session || alreadyHasAccess(session.role)) return;
+  if (gateEnabled() || !session || alreadyHasAccess(session.role)) return;
   const user = await db.user.findUnique({ where: { id: session.userId } });
   if (!user) return;
 
@@ -49,7 +50,7 @@ export async function simulatePayment() {
   // An admin running this would write role: "PAID" over their own ADMIN role and
   // lock themselves out of the admin panel — the one way this demo shortcut can
   // do real damage, and reachable the moment the page renders for them.
-  if (!session || alreadyHasAccess(session.role)) return;
+  if (gateEnabled() || !session || alreadyHasAccess(session.role)) return;
   // Demo-only. Server Actions are plain POST endpoints, and PricingCard is handed
   // this action even when Stripe is live, so without this check anyone signed in
   // could call it directly and grant themselves a free paid membership.
