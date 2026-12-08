@@ -11,8 +11,11 @@ export type MassEmailSegment = {
   description: string;
 };
 
+export const PREVIEW_EMAIL_SEGMENT = "private-preview-members";
+
 export const MASS_EMAIL_SEGMENTS: MassEmailSegment[] = [
   { id: "newsletter-opted-in", label: "Newsletter subscribers (opted in)", description: "Only user accounts that explicitly asked to receive PCC newsletters." },
+  { id: PREVIEW_EMAIL_SEGMENT, label: "Private preview members", description: "Registered accounts with an approved, linked PCC profile." },
   { id: "all-users", label: "All accounts", description: "Every signed-up user, any role." },
   { id: "unpaid-users", label: "Free accounts", description: "Signed up, not currently subscribed." },
   { id: "paid-users", label: "Paid accounts", description: "Active PCC subscribers." },

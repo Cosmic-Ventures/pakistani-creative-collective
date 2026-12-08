@@ -4,7 +4,7 @@ import Link from "next/link";
 import AuthForm from "@/components/AuthForm";
 import { loginAction } from "@/lib/auth-actions";
 import { getSession } from "@/lib/session";
-import { gateEnabled } from "@/lib/site-gate";
+import { canBrowseSite } from "@/lib/site-gate";
 import { signedInLanding } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = { title: "Sign In" };
@@ -22,7 +22,7 @@ export default async function SigninPage({
   // signed in there and signed out everywhere else, which made this page
   // unreachable and left people unable to sign in at all.
   const session = await getSession();
-  if (session) redirect(signedInLanding(next, gateEnabled()));
+  if (session) redirect(signedInLanding(next, !canBrowseSite(session)));
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">

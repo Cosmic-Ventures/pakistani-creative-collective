@@ -3,15 +3,7 @@ import { getSession } from "@/lib/session";
 import { logoutAction } from "@/lib/auth-actions";
 import Logo from "@/components/Logo";
 import MobileMenu from "@/components/MobileMenu";
-import { gateEnabled } from "@/lib/site-gate";
-
-// 08/24 feedback round: "make the subscription page one of the tabs on
-// navigation (private for now)." The tab exists in code and is wired to
-// /subscribe, but stays hidden until the client says it's ready to go public
-// — flip this to true (and, if the site is still gated, add "/subscribe" to
-// PRELAUNCH_ALLOWED in src/lib/site-gate.ts) to turn it on. No other change
-// needed.
-const NAV_SUBSCRIBE_TAB_ENABLED = false;
+import { canBrowseSite } from "@/lib/site-gate";
 
 type Item = { href: string; label: string; tone?: "admin" };
 
@@ -19,9 +11,7 @@ export default async function Nav() {
   const session = await getSession();
   const isMember = session?.role === "PAID" || session?.role === "ADMIN";
   const isAdmin = session?.role === "ADMIN";
-  // Before launch the only published tab is the application, so don't offer
-  // links the proxy will just bounce people back from. Admins see everything.
-  const prelaunch = gateEnabled() && !isAdmin;
+  const prelaunch = !canBrowseSite(session);
 
   // One list drives both the desktop bar and the phone menu, so they can't drift
   // apart (client, 10/22: on a phone in portrait the tabs weren't reachable).
@@ -29,12 +19,6 @@ export default async function Nav() {
   let cta: Item | null = null;
 
   if (prelaunch) {
-    // 11/12: no non-admin reaches /directory, /community or /account while
-    // the gate is up (site-gate.ts) — not even a signed-in paid member — so
-    // don't offer those links here either, the way NAV_SUBSCRIBE_TAB_ENABLED
-    // already keeps /subscribe off this list.
-    if (NAV_SUBSCRIBE_TAB_ENABLED && !isMember) links.push({ href: "/subscribe", label: "Subscribe" });
-    // Apply sits last, as a white pill: the one thing we want people to do before launch.
     cta = { href: "/enroll", label: "Apply" };
   } else {
     links.push({ href: "/directory", label: "Directory" }, { href: "/request", label: "Hire Talent" }, { href: "/jobs", label: "Jobs" });

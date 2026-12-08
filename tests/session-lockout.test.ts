@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 
 const { dbMock, cookiesMock, jwtVerifyMock } = vi.hoisted(() => ({
   dbMock: { user: { findUnique: vi.fn() } },
@@ -11,6 +11,7 @@ vi.mock("jose", () => ({ jwtVerify: jwtVerifyMock, SignJWT: class {} }));
 // react's cache() is identity outside a request scope.
 vi.mock("react", () => ({ cache: (fn: unknown) => fn }));
 
+import { TRIAL_STARTS_AT } from "@/lib/trial-access";
 import { getSession } from "@/lib/session";
 
 beforeEach(() => {
@@ -63,5 +64,33 @@ describe("getSession with a valid token but no usable account", () => {
     jwtVerifyMock.mockRejectedValue(new Error("bad signature"));
     await expect(getSession()).resolves.toBeNull();
     expect(dbMock.user.findUnique).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("private preview access", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it("only grants subscriber access to an approved linked account while the preview is active", async () => {
+    vi.stubEnv("PUBLIC_LAUNCH", "false");
+    vi.useFakeTimers();
+    const approved = { role: "UNPAID", creative: { status: "APPROVED" } };
+    dbMock.user.findUnique.mockResolvedValue(approved);
+    vi.setSystemTime(TRIAL_STARTS_AT.getTime() - 1);
+    expect(await getSession()).toMatchObject({ role: "UNPAID" });
+    vi.setSystemTime(TRIAL_STARTS_AT);
+    expect(await getSession()).toMatchObject({ role: "PAID", trial: true, previewMember: true });
+
+    dbMock.user.findUnique.mockResolvedValue({ ...approved, creative: { status: "PENDING" } });
+    expect(await getSession()).toMatchObject({ role: "UNPAID" });
+    dbMock.user.findUnique.mockResolvedValue({ ...approved, creative: null });
+    expect(await getSession()).toMatchObject({ role: "UNPAID" });
+
+    dbMock.user.findUnique.mockResolvedValue(approved);
+    vi.stubEnv("PUBLIC_LAUNCH", "true");
+    expect(await getSession()).toMatchObject({ role: "UNPAID" });
   });
 });

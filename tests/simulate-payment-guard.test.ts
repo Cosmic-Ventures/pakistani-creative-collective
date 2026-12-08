@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 
 // Separate file because it needs @/lib/stripe mocked as *configured*; the main
 // subscribe-actions tests cover the unconfigured (demo) path.
@@ -19,8 +19,11 @@ vi.mock("@/lib/stripe", () => ({
 
 import { simulatePayment } from "@/lib/subscribe-actions";
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("simulatePayment once Stripe is live", () => {
   it("refuses to grant a free membership", async () => {
+    vi.stubEnv("PUBLIC_LAUNCH", "true");
     getSessionMock.mockResolvedValue({ userId: "user-1", email: "a@example.com", role: "UNPAID" });
     await simulatePayment();
     expect(dbMock.user.update).not.toHaveBeenCalled();

@@ -5,7 +5,7 @@ import EnrollForm from "@/components/EnrollForm";
 import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { loadEnrollmentDraft } from "@/lib/enroll-draft-actions";
-import { gateEnabled } from "@/lib/site-gate";
+import { canBrowseSite } from "@/lib/site-gate";
 
 export const metadata: Metadata = {
   title: "Apply to Join",
@@ -35,7 +35,7 @@ export default async function EnrollPage() {
     // /account is behind the pre-launch gate for everyone but admins (see
     // site-gate.ts), so pointing applicants at "My Account" there is a dead
     // link until launch — it just bounces them back to this page.
-    const accountIsReachable = !gateEnabled();
+    const accountIsReachable = canBrowseSite(session);
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
         <h1 className="font-heading font-bold text-3xl text-black mb-2">Apply to Join the PCC</h1>

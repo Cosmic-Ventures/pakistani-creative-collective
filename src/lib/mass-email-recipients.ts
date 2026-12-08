@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { isMissingSchemaError } from "./db-availability";
-import type { MassEmailRecipient } from "./mass-email-constants";
+import { PREVIEW_EMAIL_SEGMENT, type MassEmailRecipient } from "./mass-email-constants";
 
 export function toFirstName(name: string | null): string {
   return name?.trim().split(/\s+/)[0] || "there";
@@ -30,6 +30,19 @@ export async function segmentRecipients(segmentId: string): Promise<MassEmailRec
         firstName: toFirstName(u.name),
         name: u.name ?? u.email,
         detail: role,
+      }));
+    }
+    case PREVIEW_EMAIL_SEGMENT: {
+      const users = await db.user.findMany({
+        where: { creative: { status: "APPROVED" } },
+        select: { id: true, email: true, name: true },
+      });
+      return users.map((user) => ({
+        id: `user:${user.id}`,
+        email: user.email,
+        firstName: toFirstName(user.name),
+        name: user.name ?? user.email,
+        detail: "approved linked profile",
       }));
     }
     case "all-users": {
