@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
+import { getCommunityCovers } from "@/lib/community-cover-data";
+import { communityCoverUrl } from "@/lib/community-cover";
 import { db } from "@/lib/db";
 import {
   approvePost,
@@ -82,6 +85,8 @@ export default async function AdminCommunityPage({
   const postStatusCounts = await db.post.groupBy({ by: ["status"], where: sharedWhere, _count: true });
   const countByStatus = Object.fromEntries(postStatusCounts.map((s) => [s.status, s._count]));
   const totalPostCount = postStatusCounts.reduce((sum, s) => sum + s._count, 0);
+  const covers = await getCommunityCovers(posts.map((post) => post.id));
+  const postsWithCovers = posts.map((post) => ({ ...post, cover: covers.get(post.id) }));
 
   return (
     <div className="space-y-10">
@@ -153,7 +158,7 @@ export default async function AdminCommunityPage({
         {posts.length === 0 && <p className="text-stone-500 text-sm">No posts match this filter.</p>}
 
         <div className="space-y-4">
-          {posts.map((p) => (
+          {postsWithCovers.map((p) => (
             <div key={p.id} className="bg-stone-900 border border-stone-800 rounded-xl p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
                 <div>
@@ -173,6 +178,10 @@ export default async function AdminCommunityPage({
                 <span className={`text-xs px-2 py-0.5 rounded-full border shrink-0 ${STATUS_COLORS[p.status]}`}>{p.status}</span>
               </div>
 
+              {p.cover && (
+                <Image src={communityCoverUrl(p.id)} unoptimized width={p.cover.width} height={p.cover.height}
+                  alt={p.cover.alt} className="my-3 h-auto max-h-80 w-full rounded-xl bg-stone-950 object-contain" />
+              )}
               <p className="text-sm text-stone-400 leading-relaxed mb-3 whitespace-pre-wrap">{p.body}</p>
               {p.link && (
                 <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-500 hover:text-emerald-400">

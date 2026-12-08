@@ -450,6 +450,16 @@ model Post {
   reactions Reaction[]
   comments  Comment[]
   bookmarkedBy Bookmark[] @relation("BookmarkedPost")
+  cover      PostCover?
+}
+
+model PostCover {
+  postId   String @id
+  post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  contents Bytes
+  width    Int
+  height   Int
+  alt      String
 }
 
 model Reaction {
