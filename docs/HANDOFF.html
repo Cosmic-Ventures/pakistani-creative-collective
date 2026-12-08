@@ -114,7 +114,7 @@
 </ul>
 <p><strong>Subscriptions</strong></p>
 <ul>
-<li>One membership, two billing options, presented as a single card with a monthly/yearly toggle: <strong>$7.99/month</strong> or <strong>$80/year</strong> (matching the two products in your Stripe account).</li>
+<li>One membership, two billing options, presented as a single card with a monthly/yearly toggle. The rates for new subscriptions are <strong>$6.99 USD/month</strong> and <strong>$70 USD/year</strong> once the corresponding Stripe Prices are configured.</li>
 <li>Stripe Checkout, the customer billing portal, and the subscription webhook are <strong>connected to your Stripe account and verified working end-to-end</strong> — a test subscription was purchased with Stripe&#39;s test card, the account was upgraded automatically, and the billing portal loads with the correct plan and invoice history.</li>
 <li>Membership changes now apply to a signed-in member&#39;s session immediately — no sign-out/sign-in needed after subscribing.</li>
 </ul>
@@ -187,7 +187,7 @@
 <p>The site currently runs against Stripe&#39;s <strong>sandbox</strong> (test) mode — real cards are never charged. To accept real payments:</p>
 <ol>
 <li><strong>Domain</strong> — purchase/choose the real domain and point it at the deployment (we handle DNS with you). This also becomes the sending domain for email.</li>
-<li><strong>Stripe live mode</strong> — recreate the two prices ($7.99/month, $80/year) in live mode, add a live webhook endpoint for <code>customer.subscription.created/updated/deleted</code> pointing at <code>https://&lt;your-domain&gt;/api/webhooks/stripe</code>, and swap the four Stripe environment variables (<code>STRIPE_SECRET_KEY</code>, <code>STRIPE_PRICE_MONTHLY</code>, <code>STRIPE_PRICE_ANNUAL</code>, <code>STRIPE_WEBHOOK_SECRET</code>) to their live values.</li>
+<li><strong>Stripe live mode.</strong> Create or reuse the two recurring Prices ($6.99 USD/month and $70 USD/year) in live mode, add a live webhook endpoint for <code>customer.subscription.created/updated/deleted</code> pointing at <code>https://&lt;your-domain&gt;/api/webhooks/stripe</code>, and set the four Stripe environment variables (<code>STRIPE_SECRET_KEY</code>, <code>STRIPE_PRICE_MONTHLY</code>, <code>STRIPE_PRICE_ANNUAL</code>, <code>STRIPE_WEBHOOK_SECRET</code>) to their live values.</li>
 <li><strong>Resend</strong> — verify <code>aneesatalks.com</code> in Resend (DNS records) so email delivers from <code>noreply@aneesatalks.com</code>.</li>
 <li><strong>Real data</strong> — once you sign off on the design and flows: import the member list from your sheet, pre-create accounts for existing members, and optionally send the &quot;your profile is live&quot; outreach email (we can draft it together).</li>
 </ol>

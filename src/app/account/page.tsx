@@ -142,7 +142,6 @@ export default async function AccountPage({
             Browse open roles for free. Subscribe to see who’s hiring, apply for roles, and post your own.
           </p>
 
-          <div className="mb-6"><AccessComparison /></div>
           <PricingCard
             isStripeConfigured={isStripeConfigured}
             prices={prices}
@@ -152,12 +151,18 @@ export default async function AccountPage({
           />
 
           {!isStripeConfigured && (
-            <div className="text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-6 max-w-md text-center">
+            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
               Stripe not configured yet — this is a demo flow. Payment will be simulated.
             </div>
           )}
 
-          <p className="text-xs text-brand-brown/40 mt-4">Payments processed securely by Stripe. Cancel anytime.</p>
+          <p className="mt-3 text-center text-sm text-brand-brown/75">Payments processed by Stripe. Cancel anytime.</p>
+          <section aria-labelledby="account-compare-access" className="mt-8">
+            <h2 id="account-compare-access" className="mb-4 font-heading text-2xl font-bold text-brand-green">
+              Compare free and paid access
+            </h2>
+            <AccessComparison />
+          </section>
         </div>
       )}
 

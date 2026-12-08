@@ -22,28 +22,23 @@ export default async function SubscribePage() {
   const prices = await getDisplayPrices();
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-3xl">
-        {isAdminPreview && (
-          <div className="text-xs text-amber-800 bg-amber-50 border border-amber-300 rounded-lg px-4 py-2.5 mb-6 max-w-md mx-auto text-center">
-            <strong>Admin preview.</strong> This is what a signed-in visitor without a
-            subscription sees. Your account already has full access, so the subscribe
-            button is disabled here.
-          </div>
-        )}
-        <div className="text-center mb-8">
-          <h1 className="font-heading font-bold text-2xl text-brand-green mb-2">Subscribe to PCC</h1>
-          <p className="text-brand-brown/70 text-sm">
-            Find your next role or build your next crew. Paid membership lets you see who’s hiring,
-            apply for roles, and post openings directly on PCC. Monthly and yearly plans include the same access.
-          </p>
+    <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:space-y-10 sm:px-6 sm:py-12">
+      {isAdminPreview && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+          <strong>Admin preview.</strong> This is what a signed-in visitor without a
+          subscription sees. Your account already has full access, so the subscribe
+          button is disabled here.
         </div>
+      )}
+      <header>
+        <h1 className="mb-2 font-heading text-3xl font-bold text-brand-green">Subscribe to PCC</h1>
+        <p className="text-brand-brown/75">
+          Find your next role or build your next crew. Paid membership lets you see who’s hiring,
+          apply for roles, and post openings directly on PCC. Monthly and yearly plans include the same access.
+        </p>
+      </header>
 
-        <div className="mb-8">
-          <h2 className="mb-3 text-center text-sm font-semibold text-brand-green">Compare free and paid access</h2>
-          <AccessComparison />
-        </div>
-
+      <div className="space-y-3">
         <PricingCard
           isStripeConfigured={isStripeConfigured}
           prices={prices}
@@ -55,26 +50,33 @@ export default async function SubscribePage() {
         />
 
         {session && !isStripeConfigured && (
-          <div className="text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-6 max-w-md mx-auto text-center">
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
             Stripe not configured yet — this is a demo flow. Payment will be simulated.
           </div>
         )}
 
-        {!session && (
-          <p className="mb-3 text-center text-sm text-brand-brown/75">
-            Already have an account? <Link href="/auth/signin?next=%2Fsubscribe" className="font-semibold text-brand-green underline">Sign in</Link>
-          </p>
-        )}
-        <p className="text-center text-xs text-brand-brown/60">
-          Payments processed by Stripe. Cancel anytime.
-        </p>
-        <p className="text-center text-xs text-brand-brown/40 mt-1">
+        <div className="space-y-1 text-center text-sm text-brand-brown/75">
+          {!session && (
+            <p>
+              Already have an account? <Link href="/auth/signin?next=%2Fsubscribe" className="font-semibold text-brand-green underline">Sign in</Link>
+            </p>
+          )}
+          <p>Payments processed by Stripe. Cancel anytime.</p>
+        </div>
+      </div>
+
+      <section aria-labelledby="compare-access">
+        <h2 id="compare-access" className="mb-4 font-heading text-2xl font-bold text-brand-green">
+          Compare free and paid access
+        </h2>
+        <AccessComparison />
+        <p className="mt-4 text-sm text-brand-brown/75">
           Are you a creative?{" "}
-          <Link href="/enroll" className="text-brand-brown/60 hover:text-brand-brown">
-            Apply to join the database (free)
+          <Link href="/enroll" className="font-semibold text-brand-green underline underline-offset-4">
+            Apply for a free directory listing
           </Link>
         </p>
-      </div>
+      </section>
     </div>
   );
 }

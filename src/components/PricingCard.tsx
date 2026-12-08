@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { DisplayPrices } from "@/lib/stripe";
+import type { DisplayPrices } from "@/lib/membership-prices";
 
 type Plan = "monthly" | "annual";
 
@@ -36,7 +36,7 @@ export function PricingCard({
   const action = isStripeConfigured ? (plan === "monthly" ? monthlyAction : annualAction) : simulateAction;
 
   return (
-    <div className="bg-white border border-brand-green/10 rounded-2xl p-6 max-w-md mx-auto mb-6">
+    <div className="rounded-2xl border border-brand-green/15 bg-white p-5 sm:p-6">
       <div className="flex justify-center mb-6">
         <div className="inline-flex bg-brand-green/5 rounded-full p-1">
           <button
@@ -77,19 +77,19 @@ export function PricingCard({
 
       {signupHref ? (
         <Link href={signupHref}
-          className="block w-full rounded-full bg-brand-green py-3 text-center font-semibold text-brand-cream hover:bg-brand-green/90">
+          className="mx-auto block w-full max-w-sm rounded-full bg-brand-green px-4 py-3 text-center font-semibold text-brand-cream hover:bg-brand-green/90">
           Create a free account to subscribe
         </Link>
       ) : preview ? (
         <button
           type="button"
           disabled
-          className="w-full bg-brand-green/40 text-brand-cream font-semibold py-3 rounded-full cursor-not-allowed"
+          className="mx-auto block w-full max-w-sm cursor-not-allowed rounded-full bg-brand-green/40 px-4 py-3 font-semibold text-brand-cream"
         >
           {isStripeConfigured ? `Subscribe ${plan === "monthly" ? "monthly" : "annually"} →` : "Simulate payment (demo)"}
         </button>
       ) : (
-        <form action={action}>
+        <form action={action} className="mx-auto max-w-sm">
           <button
             type="submit"
             className="w-full bg-brand-green hover:bg-brand-green/90 text-brand-cream font-semibold py-3 rounded-full transition-colors"

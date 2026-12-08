@@ -12,13 +12,13 @@ function Plan({
   className: string;
 }) {
   return (
-    <div className={`rounded-2xl p-6 sm:p-7 text-black ${className}`}>
-      <p className="font-bold text-lg mb-1">{title}</p>
-      {lead && <p className="text-sm text-black/60 mb-3">{lead}</p>}
-      <ul className={`space-y-2.5 text-sm text-black/80 ${lead ? "" : "mt-3"}`}>
+    <div className={`rounded-2xl border border-brand-green/15 p-5 sm:p-6 ${className}`}>
+      <p className="font-heading text-xl font-bold text-brand-green">{title}</p>
+      {lead && <p className="mt-1 text-sm text-brand-brown/75">{lead}</p>}
+      <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-brand-brown/90">
         {items.map((f) => (
           <li key={f} className="flex items-start gap-2">
-            <span className="text-brand-green font-bold shrink-0">✓</span>
+            <span aria-hidden="true" className="shrink-0 font-bold text-brand-green">✓</span>
             <span>{f}</span>
           </li>
         ))}
@@ -30,8 +30,8 @@ function Plan({
 /** Free vs. member "what's included" — one card each, same type and bullet style. */
 export default function AccessComparison() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-      <Plan title="Free" items={[FREE_JOBS_ACCESS, ...FREE_FEATURES]} className="bg-white border border-brand-green/15" />
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <Plan title="Free" items={[FREE_JOBS_ACCESS, ...FREE_FEATURES]} className="bg-white" />
       <Plan
         title="Paid membership"
         lead="Includes everything in Free"
