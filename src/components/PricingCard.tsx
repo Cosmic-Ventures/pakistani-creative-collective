@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { DisplayPrices } from "@/lib/stripe";
+import Link from "next/link";
+import type { DisplayPrices } from "@/lib/membership-prices";
 
 type Plan = "monthly" | "annual";
 
@@ -12,6 +13,7 @@ export function PricingCard({
   annualAction,
   simulateAction,
   preview = false,
+  signupHref,
 }: {
   isStripeConfigured: boolean;
   // Read from Stripe by the server component that renders this — never
@@ -27,13 +29,14 @@ export function PricingCard({
    * or (in mock mode) rewrite their own role.
    */
   preview?: boolean;
+  signupHref?: string;
 }) {
   const [plan, setPlan] = useState<Plan>("annual");
 
   const action = isStripeConfigured ? (plan === "monthly" ? monthlyAction : annualAction) : simulateAction;
 
   return (
-    <div className="bg-white border border-brand-green/10 rounded-2xl p-6 max-w-md mx-auto mb-6">
+    <div className="rounded-2xl border border-brand-green/15 bg-white p-5 sm:p-6">
       <div className="flex justify-center mb-6">
         <div className="inline-flex bg-brand-green/5 rounded-full p-1">
           <button
@@ -72,16 +75,21 @@ export function PricingCard({
         {plan === "annual" && <p className="text-xs text-brand-brown/50 mt-1">Billed once a year</p>}
       </div>
 
-      {preview ? (
+      {signupHref ? (
+        <Link href={signupHref}
+          className="mx-auto block w-full max-w-sm rounded-full bg-brand-green px-4 py-3 text-center font-semibold text-brand-cream hover:bg-brand-green/90">
+          Create a free account to subscribe
+        </Link>
+      ) : preview ? (
         <button
           type="button"
           disabled
-          className="w-full bg-brand-green/40 text-brand-cream font-semibold py-3 rounded-full cursor-not-allowed"
+          className="mx-auto block w-full max-w-sm cursor-not-allowed rounded-full bg-brand-green/40 px-4 py-3 font-semibold text-brand-cream"
         >
           {isStripeConfigured ? `Subscribe ${plan === "monthly" ? "monthly" : "annually"} →` : "Simulate payment (demo)"}
         </button>
       ) : (
-        <form action={action}>
+        <form action={action} className="mx-auto max-w-sm">
           <button
             type="submit"
             className="w-full bg-brand-green hover:bg-brand-green/90 text-brand-cream font-semibold py-3 rounded-full transition-colors"

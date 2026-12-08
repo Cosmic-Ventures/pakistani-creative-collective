@@ -10,6 +10,7 @@ import { toggleProfileBookmark, togglePostBookmark } from "@/lib/bookmark-action
 import { ProfileEditForm } from "@/components/ProfileEditForm";
 import { TRIAL_ENDS_LABEL } from "@/lib/trial-access";
 import SupportForm from "@/components/SupportForm";
+import AccessComparison from "@/components/AccessComparison";
 import { PricingCard } from "@/components/PricingCard";
 import { getCreativeLocationMap } from "@/lib/creative-locations";
 
@@ -23,16 +24,6 @@ const ALL_TABS = [
   { id: "profile", label: "My Profile" },
   { id: "support", label: "Customer Support" },
 ] as const;
-
-// Kept in sync with src/app/subscribe/page.tsx's own list — same plan, same copy.
-const SUBSCRIBE_FEATURES = [
-  "Full creative profiles including headshots",
-  "Search & filter by role, level, availability, language",
-  "Submit contact requests — routed through Aneesa Talks",
-  "Rate information (where creatives opt in)",
-  "All social and portfolio links",
-  "Access to the private Community Dashboard",
-];
 
 export default async function AccountPage({
   searchParams,
@@ -148,8 +139,7 @@ export default async function AccountPage({
       {tab === "subscribe" && !isPaid && (
         <div>
           <p className="text-brand-brown/70 text-sm mb-6">
-            Unlock full profiles, search &amp; filter, and contact requests. Pick monthly or yearly
-            billing — access is identical either way.
+            Browse open roles for free. Subscribe to see who’s hiring, apply for roles, and post your own.
           </p>
 
           <PricingCard
@@ -161,23 +151,18 @@ export default async function AccountPage({
           />
 
           {!isStripeConfigured && (
-            <div className="text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-6 max-w-md text-center">
+            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
               Stripe not configured yet — this is a demo flow. Payment will be simulated.
             </div>
           )}
 
-          <div className="bg-brand-green/5 border border-brand-green/10 rounded-2xl p-6 max-w-md">
-            <p className="text-sm font-semibold text-brand-green mb-3">What&apos;s included</p>
-            <ul className="space-y-2 text-sm text-brand-brown/80">
-              {SUBSCRIBE_FEATURES.map((f) => (
-                <li key={f} className="flex items-start gap-2">
-                  <span className="text-brand-green shrink-0">✓</span> {f}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <p className="text-xs text-brand-brown/40 mt-4">Payments processed securely by Stripe. Cancel anytime.</p>
+          <p className="mt-3 text-center text-sm text-brand-brown/75">Payments processed by Stripe. Cancel anytime.</p>
+          <section aria-labelledby="account-compare-access" className="mt-8">
+            <h2 id="account-compare-access" className="mb-4 font-heading text-2xl font-bold text-brand-green">
+              Compare free and paid access
+            </h2>
+            <AccessComparison />
+          </section>
         </div>
       )}
 

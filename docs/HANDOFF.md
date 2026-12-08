@@ -53,7 +53,7 @@ All creatives, posts, and applications currently in the site are **sample data**
 - Analytics: posts by category/month, approval rate, average review time, active posts, comment and report counts, report-to-removal rate, most-reacted and most-commented posts, and members with the most removed comments.
 
 **Subscriptions**
-- One membership, two billing options, presented as a single card with a monthly/yearly toggle: **$7.99/month** or **$80/year**, both read live from the Prices in your Stripe account.
+- One membership, two billing options, presented as a single card with a monthly/yearly toggle. The rates for new subscriptions are **$6.99 USD/month** and **$70 USD/year** once the corresponding Stripe Prices are configured.
 - Stripe Checkout, the customer billing portal, and the subscription webhook are **connected to your Stripe account and verified working end-to-end** — a test subscription was purchased with Stripe's test card, the account was upgraded automatically, and the billing portal loads with the correct plan and invoice history.
 - Membership changes now apply to a signed-in member's session immediately — no sign-out/sign-in needed after subscribing.
 
@@ -241,12 +241,11 @@ Every user flow was exercised end-to-end this round:
 
 ## Going fully live — the remaining checklist
 
-> **Changing a price.** Every price shown on the site — the pricing card, the home page copy, the
-> upgrade prompts, the approval email, and the "save ~17%" badge — is read from Stripe at render
-> time and cached for an hour. **To change what members pay, change it in Stripe only; nothing needs
-> editing in the code.** Stripe Prices are immutable, so create a new Price and point
-> `STRIPE_PRICE_MONTHLY` (or `STRIPE_PRICE_ANNUAL`) at it. The site picks the new amount up within
-> the hour, and the page can never advertise a figure that differs from what checkout charges.
+> **Changing a price.** Create or reuse the **$6.99 USD monthly** and **$70 USD yearly** recurring
+> Prices on the PCC membership product in Stripe. Set `STRIPE_PRICE_MONTHLY` and
+> `STRIPE_PRICE_ANNUAL` to their IDs in Vercel, then deploy with those settings. The website and
+> checkout use those same IDs. Update the preview amounts in `src/lib/membership-prices.ts` in the
+> same release. New checkouts use the new Prices. Existing subscriptions keep their assigned Prices.
 
 **Done already:** the custom domain `pcc.aneesatalks.com` is live and is what the site, emails and
 Stripe redirects all use; `aneesatalks.com` is verified in Resend, so mail is delivering.

@@ -6,10 +6,13 @@ import StackedSection from "@/components/StackedSection";
 import AccessComparison from "@/components/AccessComparison";
 import { EXPERIENCE_TIERS } from "@/lib/experience-levels";
 import { getDisplayPrices } from "@/lib/stripe";
+import { gateEnabled } from "@/lib/site-gate";
+import { getSession } from "@/lib/session";
+import { hasJobsAccess } from "@/lib/jobs";
 
 // 10/02 round: "remove any information that is redundant to what has previously
 // been articulated as you scroll" — each fact lives in exactly one place. Pricing
-// and what each tier includes are covered once, in Free vs. Member Access below.
+// and what each tier includes are covered once, in Free vs. Paid Access below.
 const HOW_IT_WORKS = [
   {
     title: "Apply to Join",
@@ -20,7 +23,7 @@ const HOW_IT_WORKS = [
   {
     title: "Get Connected",
     body: [
-      "Approved profiles join a searchable directory, so people can find Pakistani talent for jobs, commissions, and collaborations, instead of relying on personal networks.",
+      "Approved profiles join a searchable directory so people can find Pakistani talent for commissions, collaborations and creative projects.",
     ],
   },
   {
@@ -32,7 +35,7 @@ const HOW_IT_WORKS = [
   {
     title: "Privacy & Security",
     body: [
-      "Your email and phone number are never public, and members can't contact each other directly. Requests go through Aneesa Talks first, and you choose whether to respond.",
+      "Your email and phone number are never public. If someone requests an introduction through your profile, it goes to Aneesa Talks first and you choose whether to respond.",
       "You can edit or remove your profile at any time. Credible reports of misconduct may result in removal.",
     ],
   },
@@ -52,7 +55,8 @@ const HOMEPAGE_CTAS = {
   };
 
 export default async function Home() {
-  const prices = await getDisplayPrices();
+  const prelaunch = gateEnabled();
+  const [prices, session] = await Promise.all([getDisplayPrices(), prelaunch ? null : getSession()]);
 
   return (
     <div className="bg-brand-green">
@@ -241,13 +245,24 @@ export default async function Home() {
       <StackedSection layer={4} className="border-t border-brand-cream">
       <Reveal>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
-        <h2 className="font-heading font-bold text-2xl text-brand-cream mb-2">Free vs. Member Access</h2>
+        <h2 className="font-heading font-bold text-2xl text-brand-cream mb-2">Free vs. Paid Access</h2>
         <p className="text-brand-cream/70 mb-8 text-sm max-w-2xl">
-          Every creative is listed for free. Membership is {prices.monthly}/month or {prices.annual}/year
-          and covers running the platform, reviewing applications, and handling requests so contact
-          details stay private.
+          {prelaunch && <>Here&apos;s what you&apos;ll be able to access when the full site launches.{" "}</>}
+          Applying for a directory listing is free. Paid membership is {prices.monthly}/month or {prices.annual}/year.
         </p>
         <AccessComparison />
+        {!prelaunch && (
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {!hasJobsAccess(session?.role) && (
+              <Link href="/subscribe" className="rounded-full bg-brand-mint px-5 py-2.5 text-sm font-semibold text-brand-green hover:bg-brand-cream">
+                Explore paid membership
+              </Link>
+            )}
+            <Link href="/jobs" className="rounded-full border border-brand-cream/45 px-5 py-2.5 text-sm font-semibold text-brand-cream hover:bg-brand-cream/10">
+              Browse Creative Jobs
+            </Link>
+          </div>
+        )}
       </div>
       </Reveal>
       </StackedSection>

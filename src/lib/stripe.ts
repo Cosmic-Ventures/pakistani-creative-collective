@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { unstable_cache } from "next/cache";
+import { FALLBACK_PRICES, type DisplayPrices } from "./membership-prices";
 
 export const isStripeConfigured = !!process.env.STRIPE_SECRET_KEY;
 
@@ -31,32 +32,13 @@ export const stripe = new Proxy({} as Stripe, {
 export const PRICE_MONTHLY = process.env.STRIPE_PRICE_MONTHLY ?? "";
 export const PRICE_ANNUAL = process.env.STRIPE_PRICE_ANNUAL ?? "";
 
-export type DisplayPrices = {
-  monthly: string;
-  annual: string;
-  /** Percentage saved by paying yearly, or null when it can't be computed. */
-  annualSavingPercent: number | null;
-};
-
-/**
- * Shown when Stripe isn't configured (the pre-launch demo mode) or a price
- * lookup fails. These are the only hard-coded amounts left in the app and they
- * are a fallback, not the source of truth — keep them in step with the live
- * Stripe Prices so a degraded render doesn't advertise something different.
- */
-export const FALLBACK_PRICES: DisplayPrices = {
-  monthly: "$5.99",
-  annual: "$60",
-  annualSavingPercent: 17,
-};
-
 function formatAmount(unitAmount: number | null, currency: string): string | null {
   if (unitAmount == null) return null;
   const major = unitAmount / 100;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: currency.toUpperCase(),
-    // Whole amounts read better without the trailing ".00" ($80, not $80.00).
+    // Omit trailing cents for whole amounts.
     minimumFractionDigits: Number.isInteger(major) ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(major);
@@ -105,6 +87,6 @@ export const getDisplayPrices = unstable_cache(
       return FALLBACK_PRICES;
     }
   },
-  ["stripe-display-prices"],
+  ["stripe-display-prices", PRICE_MONTHLY, PRICE_ANNUAL, JSON.stringify(FALLBACK_PRICES)],
   { revalidate: 3600, tags: ["stripe-prices"] }
 );

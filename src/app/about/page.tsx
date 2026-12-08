@@ -27,7 +27,15 @@ export default async function AboutPage() {
     },
     {
       q: "What does membership include, and what does it cost?",
-      a: `Members see full profiles, search with advanced filters, submit contact requests, and use the private Community Dashboard. Membership is ${prices.monthly}/month or ${prices.annual}/year, with discounts available through community partners.`,
+      a: `Paid membership is ${prices.monthly}/month or ${prices.annual}/year. Members see full profiles, use advanced filters, request introductions, and browse the private Community Dashboard. They can also see who’s hiring, apply for roles, and post openings on Creative Jobs.`,
+    },
+    {
+      q: "Can I use the Creative Jobs board for free?",
+      a: "Anyone can browse open listings. With paid membership you can see who’s hiring, apply through PCC, post openings, and keep track of applications in My Jobs.",
+    },
+    {
+      q: "Who can post in the Community Dashboard?",
+      a: "Paid members can browse the private board. Members with a linked creative profile can submit posts with a cover photo, comment and react. Posts go through review before they appear on the board.",
     },
     {
       q: "How do I contact a creative?",

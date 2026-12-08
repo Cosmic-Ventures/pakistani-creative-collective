@@ -1,16 +1,16 @@
-// Single source of truth for what free vs. member access includes. Rendered by
-// <AccessComparison /> on both the home page and /subscribe so the two can't
-// drift apart (client feedback 10/02: "this should match on all tabs").
+// Keep the public Jobs board and its paid tools distinct wherever plans are compared.
+export const FREE_JOBS_ACCESS = "Browse open roles on the Creative Jobs board";
+export const PAID_JOBS_ACCESS = "See who’s hiring, apply for roles, and post your own";
+export const PAID_JOBS_TRACKING = "Track your applications and review candidates in My Jobs";
+
 export const FREE_FEATURES = [
-  "Browse every creative: photo, name, role, location, and a short bio",
-  "Search and filter by role, medium, and location",
+  "Browse basic creative profiles with a photo, name, roles, location and bio",
+  "Search and filter by role, medium and location",
 ];
 
 export const MEMBER_FEATURES = [
-  "Full creative profiles: work samples, education, languages, and availability",
-  "All social and portfolio links",
-  "Rate range, where the creative chooses to share it",
-  "Advanced search and filters: experience level, availability, language, and project type",
-  "Contact requests, routed through Aneesa Talks",
-  "The private Community Dashboard: member updates, job postings, and more",
+  "View full creative profiles, including work samples and portfolio links",
+  "Use advanced filters for experience, availability, language and project type",
+  "See shared rates and request introductions through Aneesa Talks",
+  "Explore the private Community Dashboard for member work, collaborations and funding opportunities",
 ];
