@@ -1,0 +1,2 @@
+ALTER TYPE "PostCategory" ADD VALUE 'EVENT';
+ALTER TYPE "PostCategory" ADD VALUE 'OTHER';

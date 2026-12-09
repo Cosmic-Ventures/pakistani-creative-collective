@@ -63,6 +63,8 @@ enum PostCategory {
   SEEKING_FUNDING
   SEEKING_COLLABORATORS
   AVAILABLE_FOR_WORK
+  EVENT
+  OTHER
 }
 
 enum PostStatus {
@@ -438,7 +440,7 @@ model Post {
   title      String
   body       String       @db.Text // 500 words max, enforced in the action
   region     String? // required for AVAILABLE_FOR_WORK; optional otherwise
-  expiresAt  DateTime? // required for AVAILABLE_FOR_WORK / SEEKING_COLLABORATORS — drives auto-expiry
+  expiresAt  DateTime? // optional end date for automatic expiry
   link       String? // attachment or project link
 
   status     PostStatus @default(PENDING)

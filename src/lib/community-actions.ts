@@ -2,21 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { Creative, ReactionType } from "@prisma/client";
+import { PostCategory, type Creative, type ReactionType } from "@prisma/client";
 import { db } from "./db";
 import { parseCommunityCover } from "./community-cover-data";
 import { isMissingSchemaError } from "./db-availability";
 import { getSession } from "./session";
 import { sendNewCommunityPostNotification } from "./email";
 import {
-  CATEGORIES_REQUIRING_DEADLINE,
   CATEGORIES_REQUIRING_REGION,
   POST_BODY_MAX_WORDS,
   COMMENT_MAX_WORDS,
   normalizePostLink,
 } from "./community-constants";
-
-const POST_CATEGORIES = ["RECENT_WORK", "SEEKING_FUNDING", "SEEKING_COLLABORATORS", "AVAILABLE_FOR_WORK"] as const;
 
 function wordCount(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -44,7 +41,7 @@ async function requireMemberCreative(): Promise<{ error: string } | { creative: 
 
 const PostSchema = z
   .object({
-    category: z.enum(POST_CATEGORIES, { error: "Select a category" }),
+    category: z.enum(PostCategory, { error: "Select a category" }),
     title: z.string().min(1, "Title is required").max(200),
     body: z
       .string()
@@ -57,9 +54,6 @@ const PostSchema = z
   .superRefine((d, ctx) => {
     if (CATEGORIES_REQUIRING_REGION.includes(d.category) && !d.region) {
       ctx.addIssue({ code: "custom", message: "Region is required for this category", path: ["region"] });
-    }
-    if (CATEGORIES_REQUIRING_DEADLINE.includes(d.category) && !d.expiresAt) {
-      ctx.addIssue({ code: "custom", message: "A duration/deadline is required for this category", path: ["expiresAt"] });
     }
   });
 
