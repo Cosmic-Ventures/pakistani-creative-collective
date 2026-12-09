@@ -11,6 +11,7 @@ import {
 import type { PostCategory } from "@prisma/client";
 import { withSubmitFallback } from "@/lib/submit-fallback";
 import CommunityCoverField from "@/components/CommunityCoverField";
+import LocationPicker from "@/components/LocationPicker";
 
 const CATEGORIES = Object.keys(POST_CATEGORY_LABELS) as PostCategory[];
 const inputCls = "w-full bg-white border border-brand-green/20 rounded-lg px-4 py-2.5 text-brand-brown text-sm focus:outline-none focus:border-brand-green";
@@ -121,12 +122,7 @@ export default function NewPostForm() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="community-region" className="block text-sm text-brand-brown/70 mb-1.5">
-            Region{regionRequired && <span className="text-red-500 ml-0.5">*</span>}
-          </label>
-          <input id="community-region" name="region" value={region} onChange={(e) => setRegion(e.target.value)} required={regionRequired} placeholder="e.g. Remote, Lahore, NYC" className={inputCls} />
-        </div>
+        <LocationPicker region={{ value: region, required: regionRequired, onChange: setRegion }} inputClassName={inputCls} />
         <div>
           <label htmlFor="community-deadline" className="block text-sm text-brand-brown/70 mb-1.5">
             Duration / Deadline (optional)
