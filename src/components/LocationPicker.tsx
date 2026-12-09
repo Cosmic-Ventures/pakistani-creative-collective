@@ -17,7 +17,7 @@ export default function LocationPicker({
   dark?: boolean;
   countryCode?: string;
   inputClassName?: string;
-  region?: { value: string; required: boolean; onChange: (value: string) => void };
+  region?: { value: string; onChange: (value: string) => void };
 }) {
   const singleCity = Boolean(countryCode);
   const limit = singleCity || region ? 1 : 3;
@@ -92,7 +92,7 @@ export default function LocationPicker({
       <label htmlFor={selected.length < limit ? inputId : undefined} className={singleCity
         ? "mb-1 block text-sm font-semibold"
         : dark ? "mb-1 block text-xs text-stone-400" : "mb-1 block text-sm text-brand-brown/70"}>
-        {region ? <>Region{region.required && <span className="ml-0.5 text-red-500">*</span>}</>
+        {region ? "Region (optional)"
           : singleCity ? "City" : "Locations (up to 3)"}
       </label>
       {(selected.length > 0 || (!singleCity && !region)) && (
@@ -128,7 +128,7 @@ export default function LocationPicker({
               }
             }}
             placeholder={singleCity ? "Search for a city…" : "Search city or country…"} autoComplete="off" className={input}
-            required={singleCity || region?.required} maxLength={singleCity ? CITY_NAME_MAX_LENGTH : undefined} />
+            required={singleCity} maxLength={singleCity ? CITY_NAME_MAX_LENGTH : undefined} />
           {open && (canSearch || hasRemoteOption) && (
             <div ref={resultsRef} className={dark
               ? "absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-stone-700 bg-stone-900 shadow-xl"

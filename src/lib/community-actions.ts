@@ -9,7 +9,6 @@ import { isMissingSchemaError } from "./db-availability";
 import { getSession } from "./session";
 import { sendNewCommunityPostNotification } from "./email";
 import {
-  CATEGORIES_REQUIRING_REGION,
   POST_BODY_MAX_WORDS,
   COMMENT_MAX_WORDS,
   normalizePostLink,
@@ -39,23 +38,17 @@ async function requireMemberCreative(): Promise<{ error: string } | { creative: 
   return { creative };
 }
 
-const PostSchema = z
-  .object({
-    category: z.enum(PostCategory, { error: "Select a category" }),
-    title: z.string().min(1, "Title is required").max(200),
-    body: z
-      .string()
-      .min(1, "Post body is required")
-      .refine((b) => wordCount(b) <= POST_BODY_MAX_WORDS, `Post body must be ${POST_BODY_MAX_WORDS} words or fewer`),
-    region: z.string().trim().optional(),
-    expiresAt: z.string().optional(),
-    link: z.string().optional(),
-  })
-  .superRefine((d, ctx) => {
-    if (CATEGORIES_REQUIRING_REGION.includes(d.category) && !d.region) {
-      ctx.addIssue({ code: "custom", message: "Region is required for this category", path: ["region"] });
-    }
-  });
+const PostSchema = z.object({
+  category: z.enum(PostCategory, { error: "Select a category" }),
+  title: z.string().min(1, "Title is required").max(200),
+  body: z
+    .string()
+    .min(1, "Post body is required")
+    .refine((b) => wordCount(b) <= POST_BODY_MAX_WORDS, `Post body must be ${POST_BODY_MAX_WORDS} words or fewer`),
+  region: z.string().trim().optional(),
+  expiresAt: z.string().optional(),
+  link: z.string().optional(),
+});
 
 export type PostResult = { error: string } | { success: true };
 

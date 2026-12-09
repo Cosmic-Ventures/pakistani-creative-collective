@@ -13,12 +13,10 @@ export const POST_CATEGORY_DESCRIPTIONS: Record<PostCategory, string> = {
   RECENT_WORK: "Share a completed or released project.",
   SEEKING_FUNDING: "Looking for financial partners or investors for a specific project.",
   SEEKING_COLLABORATORS: "Looking for other creatives to join a project.",
-  AVAILABLE_FOR_WORK: "Open to paid opportunities in a specific region.",
+  AVAILABLE_FOR_WORK: "Let members know you’re open to paid opportunities.",
   EVENT: "Share an upcoming event, screening, workshop, or gathering.",
   OTHER: "Share something that doesn’t fit the other categories.",
 };
-
-export const CATEGORIES_REQUIRING_REGION: PostCategory[] = ["AVAILABLE_FOR_WORK"];
 
 export const REACTION_LABELS: Record<ReactionType, string> = {
   CONGRATULATIONS: "Congratulations",

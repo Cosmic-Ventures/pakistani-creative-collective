@@ -5,7 +5,6 @@ import { createPost, type PostResult } from "@/lib/community-actions";
 import {
   POST_CATEGORY_LABELS,
   POST_CATEGORY_DESCRIPTIONS,
-  CATEGORIES_REQUIRING_REGION,
   POST_BODY_MAX_WORDS,
 } from "@/lib/community-constants";
 import type { PostCategory } from "@prisma/client";
@@ -56,7 +55,6 @@ export default function NewPostForm() {
   }
 
   const words = body.trim().split(/\s+/).filter(Boolean).length;
-  const regionRequired = category !== "" && CATEGORIES_REQUIRING_REGION.includes(category);
 
   if (!open) {
     return (
@@ -122,7 +120,7 @@ export default function NewPostForm() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <LocationPicker region={{ value: region, required: regionRequired, onChange: setRegion }} inputClassName={inputCls} />
+        <LocationPicker region={{ value: region, onChange: setRegion }} inputClassName={inputCls} />
         <div>
           <label htmlFor="community-deadline" className="block text-sm text-brand-brown/70 mb-1.5">
             Duration / Deadline (optional)
