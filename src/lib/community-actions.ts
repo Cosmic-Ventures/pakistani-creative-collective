@@ -47,7 +47,7 @@ const PostSchema = z
       .string()
       .min(1, "Post body is required")
       .refine((b) => wordCount(b) <= POST_BODY_MAX_WORDS, `Post body must be ${POST_BODY_MAX_WORDS} words or fewer`),
-    region: z.string().optional(),
+    region: z.string().trim().optional(),
     expiresAt: z.string().optional(),
     link: z.string().optional(),
   })

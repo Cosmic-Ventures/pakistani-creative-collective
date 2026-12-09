@@ -125,10 +125,10 @@ describe("createPost", () => {
     expect(sendNewCommunityPostNotificationMock).not.toHaveBeenCalled();
   });
 
-  it("requires region for Available for Work posts", async () => {
+  it.each([undefined, "   "])("requires a non-blank region for Available for Work posts", async (region) => {
     const result = await createPost(
       null,
-      formData({ category: "AVAILABLE_FOR_WORK", title: "Open for hire", body: "Body text", expiresAt: "2026-12-01" })
+      formData({ category: "AVAILABLE_FOR_WORK", title: "Open for hire", body: "Body text", ...(region === undefined ? {} : { region }) })
     );
     expect(result).toEqual({ error: expect.stringContaining("Region") });
     expect(dbMock.post.create).not.toHaveBeenCalled();
