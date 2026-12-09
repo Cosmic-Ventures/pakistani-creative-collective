@@ -5,18 +5,19 @@ export const POST_CATEGORY_LABELS: Record<PostCategory, string> = {
   SEEKING_FUNDING: "Seeking Funding",
   SEEKING_COLLABORATORS: "Seeking Collaborators",
   AVAILABLE_FOR_WORK: "Available for Work",
+  EVENT: "Event",
+  OTHER: "Other",
 };
 
 export const POST_CATEGORY_DESCRIPTIONS: Record<PostCategory, string> = {
   RECENT_WORK: "Share a completed or released project.",
   SEEKING_FUNDING: "Looking for financial partners or investors for a specific project.",
   SEEKING_COLLABORATORS: "Looking for other creatives to join a project.",
-  AVAILABLE_FOR_WORK: "Open to paid opportunities within a specific region and timeframe.",
+  AVAILABLE_FOR_WORK: "Open to paid opportunities in a specific region.",
+  EVENT: "Share an upcoming event, screening, workshop, or gathering.",
+  OTHER: "Share something that doesn’t fit the other categories.",
 };
 
-// Categories where region + a deadline are required, and the post auto-expires
-// once that deadline passes.
-export const CATEGORIES_REQUIRING_DEADLINE: PostCategory[] = ["AVAILABLE_FOR_WORK", "SEEKING_COLLABORATORS"];
 export const CATEGORIES_REQUIRING_REGION: PostCategory[] = ["AVAILABLE_FOR_WORK"];
 
 export const REACTION_LABELS: Record<ReactionType, string> = {

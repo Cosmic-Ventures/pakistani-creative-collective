@@ -6,7 +6,6 @@ import {
   POST_CATEGORY_LABELS,
   POST_CATEGORY_DESCRIPTIONS,
   CATEGORIES_REQUIRING_REGION,
-  CATEGORIES_REQUIRING_DEADLINE,
   POST_BODY_MAX_WORDS,
 } from "@/lib/community-constants";
 import type { PostCategory } from "@prisma/client";
@@ -57,7 +56,6 @@ export default function NewPostForm() {
 
   const words = body.trim().split(/\s+/).filter(Boolean).length;
   const regionRequired = category !== "" && CATEGORIES_REQUIRING_REGION.includes(category);
-  const deadlineRequired = category !== "" && CATEGORIES_REQUIRING_DEADLINE.includes(category);
 
   if (!open) {
     return (
@@ -131,9 +129,9 @@ export default function NewPostForm() {
         </div>
         <div>
           <label htmlFor="community-deadline" className="block text-sm text-brand-brown/70 mb-1.5">
-            Duration / Deadline{deadlineRequired && <span className="text-red-500 ml-0.5">*</span>}
+            Duration / Deadline (optional)
           </label>
-          <input id="community-deadline" name="expiresAt" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} type="date" required={deadlineRequired} className={inputCls} />
+          <input id="community-deadline" name="expiresAt" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} type="date" className={inputCls} />
         </div>
       </div>
 

@@ -134,13 +134,17 @@ describe("createPost", () => {
     expect(dbMock.post.create).not.toHaveBeenCalled();
   });
 
-  it("requires a deadline for Seeking Collaborators posts", async () => {
-    const result = await createPost(
-      null,
-      formData({ category: "SEEKING_COLLABORATORS", title: "Need an editor", body: "Body text" })
-    );
-    expect(result).toEqual({ error: expect.stringContaining("duration/deadline") });
-  });
+  it.each(["AVAILABLE_FOR_WORK", "SEEKING_COLLABORATORS", "EVENT", "OTHER"])(
+    "accepts %s posts with an empty deadline",
+    async (category) => {
+      await expect(createPost(null, formData({
+        ...post, category, region: "Lahore", expiresAt: "", coverImage: image,
+      }))).resolves.toEqual({ success: true });
+      expect(dbMock.post.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ category, expiresAt: undefined }),
+      });
+    },
+  );
 
   it("rejects a post body over the word limit", async () => {
     const result = await createPost(
