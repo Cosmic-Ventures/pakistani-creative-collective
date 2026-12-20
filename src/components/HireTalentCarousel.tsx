@@ -18,10 +18,10 @@ export default function HireTalentCarousel({ profiles }: { profiles: HireProfile
   // Keep the track near 70px/second so every portrait stays on screen long
   // enough to load and be seen, even as the directory grows.
   const animationDuration = Math.max(55, profiles.length * 3.2);
-  return <section className="mb-14 overflow-hidden" aria-label="Featured creative profiles">
+  return <section className="overflow-hidden" aria-label="Featured creative profiles">
     <div className="flex items-end justify-between gap-4 mb-4">
       <div><p className="text-xs uppercase tracking-[0.2em] text-brand-green/60">Meet the Collective</p><h2 className="font-heading font-bold text-2xl text-brand-green mt-1">Find your collaborators</h2></div>
-      <Link href="/directory" className="text-sm text-brand-green underline underline-offset-4">View full directory →</Link>
+      <Link href="/directory" className="shrink-0 text-sm text-brand-green underline underline-offset-4">View directory →</Link>
     </div>
     <div className="group relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
       <div style={{ animationDuration: `${animationDuration}s` }} className="flex w-max animate-[pcc-marquee_55s_linear_infinite] gap-4 py-2 group-hover:[animation-play-state:paused] motion-reduce:animate-none">

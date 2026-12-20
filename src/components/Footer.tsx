@@ -1,4 +1,4 @@
-import Link from "next/link";
+import NavLink from "@/components/NavLink";
 import { getSession } from "@/lib/session";
 import { canBrowseSite } from "@/lib/site-gate";
 
@@ -22,30 +22,28 @@ export default async function Footer() {
           </a>
         </p>
         <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <NavLink href="/about" className="hover:text-brand-green transition-colors">
+            About
+          </NavLink>
           {!prelaunch && (
-            <>
-              <Link href="/about" className="hover:text-brand-green transition-colors">
-                About
-              </Link>
-              <Link href="/directory" className="hover:text-brand-green transition-colors">
-                Directory
-              </Link>
-            </>
+            <NavLink href="/directory" className="hover:text-brand-green transition-colors">
+              Directory
+            </NavLink>
           )}
-          <Link href="/join" className="hover:text-brand-green transition-colors">
+          <NavLink href="/join" className="hover:text-brand-green transition-colors">
             Join
-          </Link>
+          </NavLink>
           {!prelaunch && (
-            <Link href="/request" className="hover:text-brand-green transition-colors">
-              Hire Talent
-            </Link>
+            <NavLink href="/jobs" className="hover:text-brand-green transition-colors">
+              Jobs
+            </NavLink>
           )}
-          <Link href="/privacy" className="hover:text-brand-green transition-colors">
+          <NavLink href="/privacy" className="hover:text-brand-green transition-colors">
             Privacy
-          </Link>
-          <Link href="/terms" className="hover:text-brand-green transition-colors">
+          </NavLink>
+          <NavLink href="/terms" className="hover:text-brand-green transition-colors">
             Terms
-          </Link>
+          </NavLink>
           <a
             href="https://www.instagram.com/pakistanicreativecollective"
             target="_blank"

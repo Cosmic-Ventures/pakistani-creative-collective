@@ -1,21 +1,31 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/NavLink";
+import { getSession } from "@/lib/session";
+import { canBrowseSite } from "@/lib/site-gate";
+import { db } from "@/lib/db";
 import { getDisplayPrices } from "@/lib/stripe";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "About the Pakistani Creative Collective: how it works, common questions, and who to contact.",
+  description: "A note from founder Aneesa Khan, the team behind the Pakistani Creative Collective, and answers to common questions.",
 };
 
-// Bios and photos for the communications assistants weren't supplied (10/22 round):
-// add `bio` and `photo` to an entry and the card picks them up with no other change.
-const TEAM: { name: string; title: string; bio?: string; photo?: string }[] = [
-  { name: "Maham Khurram", title: "Communications Assistant" },
-  { name: "Kysah Khokher", title: "Communications Assistant" },
+const TEAM = [
+  { slug: "aneesa-khan", name: "Aneesa Khan", title: "Founder & CEO" },
+  { slug: "maham-khurram", name: "Maham Khurram", title: "Executive Assistant" },
+  { slug: "kysah-khokher", name: "Kysah Khokher", title: "Communications Coordinator" },
 ];
 
 export default async function AboutPage() {
-  const prices = await getDisplayPrices();
+  const [session, prices, profiles] = await Promise.all([
+    getSession(),
+    getDisplayPrices(),
+    db.creative.findMany({
+      where: { status: "APPROVED", slug: { in: TEAM.map((member) => member.slug) } },
+      select: { slug: true, headshot: true },
+    }),
+  ]);
+  const canBrowse = canBrowseSite(session);
   const faqs = [
     {
       q: "Who can join the Pakistani Creative Collective?",
@@ -51,52 +61,125 @@ export default async function AboutPage() {
     },
   ];
 
+  const portrait = profiles.find(({ slug }) => slug === "aneesa-khan")?.headshot;
+
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-      <h1 className="font-heading font-bold text-3xl text-brand-green mb-2">About the PCC</h1>
-      <p className="text-brand-brown/70 mb-10">
-        A curated directory built so Pakistani creatives in film, music, and media can be discovered,
-        collaborate across the globe, and get hired. Curated by{" "}
-        <a href="https://aneesatalks.com" target="_blank" rel="noopener noreferrer" className="underline text-brand-green">
-          Aneesa Talks
-        </a>
-        .
-      </p>
+    <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-16">
+      <article className="flow-root rounded-[28px] border border-brand-mint bg-linear-[120deg] from-brand-mint/40 to-white to-80% p-5 text-[1.0625rem] leading-[1.52] md:p-11 md:text-[1.1875rem]">
+        <figure className="mb-6 flex items-center gap-3.5 overflow-hidden rounded-2xl bg-brand-green p-3 text-brand-cream md:float-left md:mr-[5%] md:block md:w-[32%] md:rounded-[21px] md:p-0">
+          {portrait && (
+            // The directory stores the portrait as an inline data URL.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={portrait} alt="" className="size-[76px] shrink-0 rounded-full object-cover md:aspect-square md:size-auto md:w-full md:rounded-none" />
+          )}
+          <figcaption className="text-sm md:px-6 md:py-5 md:text-base">
+            <span className="mb-1 block font-heading text-[23px] leading-[1.12] md:text-[28px]">Aneesa Khan</span>
+            Founder &amp; CEO
+          </figcaption>
+        </figure>
+        <h1 className="mb-5 font-heading text-[31px] leading-[1.12] text-balance text-brand-green md:mb-6 md:text-[42px]">
+          Dear fellow creatives,
+        </h1>
+        <p className="mb-[17px] text-pretty">
+          If you Google “Pakistani creatives” or “Pakistanis in media,” you’ll get the same results. Riz Ahmed, Mahira Khan, Sharmeen Obaid-Chinoy, Kumail Nanjiani, Fawad Khan. All incredible creatives and trailblazers. But what about the rest of us?
+        </p>
+        <p className="mb-[17px] text-pretty">
+          What if we didn’t have to wait to go viral? What if we could be discovered on the merits of our own work?
+        </p>
+        <p className="mb-[17px] text-pretty">
+          It wasn’t until I took my second short film, <em>Criteria Kya Hai?</em>, on the festival circuit that I realized just how expansive the Pakistani creative community is. The film screened at over ten festivals worldwide and now has over 22,000 views on YouTube.
+        </p>
+        <p className="mb-[17px] text-pretty">
+          Between the conversations I had with people after screenings and the discussions about the film online, I kept coming back to the same question.
+        </p>
+        <p className="my-7 clear-both w-full font-heading text-[clamp(1.25rem,5.85vw,1.5rem)] leading-[1.2] md:text-balance text-brand-green md:text-[28px]">
+          There were so many of us. Why did we still feel so disconnected?
+        </p>
+        <p className="mb-[17px] text-pretty">
+          We all wanted a way to find each other. And even when you do find someone you’d love to work with, it’s daunting to approach them when you have no idea how receptive they’ll be. Our industry can be so cliquey that it’s enough to put you off pursuing a project altogether.
+        </p>
+        <p className="mb-[17px] text-pretty">
+          That’s why I started the Pakistani Creative Collective. I wanted you to be able to log in, come across someone whose work you love and know they’re open to connecting. And I wanted them to be able to find you, too.
+        </p>
+        <p className="mb-[17px] text-pretty">
+          We deserve a space that reflects the talent our culture has to offer.
+        </p>
+        <p className="mb-[17px] text-pretty">
+          If the Pakistani Creative Collective feels exclusionary to you, that’s how we’ve always felt. We deserve a place for us.
+        </p>
+        <footer className="mt-6 text-brand-green">
+          <span className="block font-heading text-[28px] leading-[1.12] md:text-[34px]">Aneesa Khan</span>
+          <a href="https://aneesatalks.com" target="_blank" rel="noopener noreferrer"
+            className="mt-1 inline-block text-base underline underline-offset-4">
+            aneesatalks.com
+          </a>
+        </footer>
+      </article>
 
-      <h2 className="font-heading font-bold text-2xl text-brand-green mb-4">Frequently asked questions</h2>
-      <div className="space-y-3 mb-14">
-        {faqs.map(({ q, a }) => (
-          <details key={q} className="group bg-white border border-brand-green/10 rounded-2xl px-5 py-4">
-            <summary className="cursor-pointer font-semibold text-brand-green list-none flex justify-between gap-4">
-              {q}
-              <span className="text-brand-green/50 group-open:rotate-45 transition-transform">+</span>
-            </summary>
-            <p className="text-sm text-brand-brown/80 leading-relaxed mt-3">{a}</p>
-          </details>
-        ))}
-      </div>
-
-      <h2 className="font-heading font-bold text-2xl text-brand-green mb-4">Communications team</h2>
-      <div className="grid gap-4 sm:grid-cols-2 mb-4">
-        {TEAM.map((m) => (
-          <div key={m.name} className="bg-brand-mint rounded-3xl p-6 text-brand-green">
-            {m.photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={m.photo} alt={m.name} className="w-24 h-24 rounded-2xl object-cover mb-4" />
+      <section aria-labelledby="team">
+        <h2 id="team" className="mb-5 font-heading text-3xl text-brand-green">Our Team</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {TEAM.map(({ slug, name, title }) => {
+            const profile = profiles.find((person) => person.slug === slug);
+            const path = `/directory/${slug}`;
+            const href = canBrowse ? path : `/auth/signin?next=${encodeURIComponent(path)}`;
+            const style = "flex items-center gap-4 rounded-3xl bg-brand-green p-5 text-white md:flex-col md:py-7 md:text-center";
+            const card = (
+              <>
+                {profile?.headshot ? (
+                  // Directory headshots are stored as inline data URLs.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.headshot} alt="" className="size-20 shrink-0 rounded-full object-cover md:size-32" />
+                ) : (
+                  <span aria-hidden className="grid size-20 shrink-0 place-items-center rounded-full bg-brand-mint font-heading text-2xl text-brand-green md:size-32">
+                    {name.split(" ").map((part) => part[0]).join("")}
+                  </span>
+                )}
+                <div>
+                  <h3 className="font-heading text-xl sm:text-2xl">{name}</h3>
+                  <p className="mt-1 text-sm text-brand-mint">{title}</p>
+                  {profile && (canBrowse || !session) && (
+                    <span className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">
+                      {canBrowse ? "View profile →" : "Sign in to view profile →"}
+                    </span>
+                  )}
+                </div>
+              </>
+            );
+            return profile && (canBrowse || !session) ? (
+              <Link key={slug} href={href} className={`${style} transition-colors hover:bg-brand-green/90 focus-visible:outline-2 focus-visible:outline-brand-green focus-visible:outline-offset-4`}>
+                {card}
+              </Link>
             ) : (
-              <div className="w-24 h-24 rounded-2xl bg-brand-green/15 flex items-center justify-center font-heading font-bold text-3xl mb-4">
-                {m.name.split(" ").map((n) => n[0]).join("")}
-              </div>
-            )}
-            <p className="font-heading font-bold text-xl leading-tight">{m.name}</p>
-            <p className="text-xs uppercase font-semibold tracking-wide mt-1 mb-3">{m.title}</p>
-            {m.bio && <p className="text-sm leading-relaxed">{m.bio}</p>}
-          </div>
-        ))}
-      </div>
-      <p className="text-sm text-brand-brown/60">
-        Questions? <Link href="/account?tab=support" className="underline text-brand-green">Contact support</Link>.
-      </p>
+              <div key={slug} className={style}>{card}</div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="faqs">
+        <h2 id="faqs" className="mb-5 font-heading text-3xl text-brand-green">Frequently asked questions</h2>
+        <div className="space-y-3 mb-5">
+          {faqs.map(({ q, a }) => (
+            <details key={q} className="group bg-white border border-brand-green/10 rounded-2xl px-5 py-4">
+              <summary className="cursor-pointer font-semibold text-brand-green list-none flex justify-between gap-4">
+                {q}
+                <span className="text-brand-green/50 group-open:rotate-45 transition-transform">+</span>
+              </summary>
+              <p className="text-sm text-brand-brown/80 leading-relaxed mt-3">{a}</p>
+            </details>
+          ))}
+        </div>
+
+        <p className="text-sm text-brand-brown/60">
+          Questions?{" "}
+          {session && canBrowse ? (
+            <Link href="/account?tab=support" className="underline text-brand-green">Contact support</Link>
+          ) : (
+            <a href="mailto:pcc@aneesatalks.com" className="underline text-brand-green">Email pcc@aneesatalks.com</a>
+          )}.
+        </p>
+      </section>
     </div>
   );
 }

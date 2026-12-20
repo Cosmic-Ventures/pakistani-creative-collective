@@ -1,4 +1,4 @@
-import Link from "next/link";
+import NavLink from "@/components/NavLink";
 import { getSession } from "@/lib/session";
 import { logoutAction } from "@/lib/auth-actions";
 import Logo from "@/components/Logo";
@@ -15,13 +15,13 @@ export default async function Nav() {
 
   // One list drives both the desktop bar and the phone menu, so they can't drift
   // apart (client, 10/22: on a phone in portrait the tabs weren't reachable).
-  const links: Item[] = [];
+  const links: Item[] = [{ href: "/about", label: "About" }];
   let cta: Item | null = null;
 
   if (prelaunch) {
     cta = { href: "/enroll", label: "Apply" };
   } else {
-    links.push({ href: "/directory", label: "Directory" }, { href: "/request", label: "Hire Talent" }, { href: "/jobs", label: "Jobs" });
+    links.push({ href: "/directory", label: "Directory" }, { href: "/jobs", label: "Jobs" });
     // Hidden from paid members, who have nothing to buy — but shown to admins
     // (09/01 round), who get the page as a read-only preview.
     if (!isMember || isAdmin) links.push({ href: "/subscribe", label: "Subscribe" });
@@ -50,38 +50,38 @@ export default async function Nav() {
   return (
     <header className="border-b border-brand-cream/15 bg-brand-green/95 backdrop-blur-sm sticky top-0 z-50 print:hidden">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
-        <Link href="/" className="flex items-center group">
+        <NavLink href="/" className="flex items-center group">
           <Logo variant="square" className="h-9 w-auto group-hover:opacity-80 transition-opacity" />
-        </Link>
+        </NavLink>
 
         {/* Desktop / tablet */}
         <nav className="hidden lg:flex items-center gap-5 text-sm">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className={linkCls(l.tone)}>
+            <NavLink key={l.href} href={l.href} className={`inline-flex min-h-11 items-center ${linkCls(l.tone)}`}>
               {l.label}
-            </Link>
+            </NavLink>
           ))}
           {session && signOut("text-brand-cream/50 hover:text-brand-cream transition-colors")}
           {cta && (
-            <Link href={cta.href} className={ctaCls}>
+            <NavLink href={cta.href} className={ctaCls}>
               {cta.label}
-            </Link>
+            </NavLink>
           )}
         </nav>
 
         {/* Phone */}
         <div className="flex items-center gap-2 lg:hidden">
           {cta && (
-            <Link href={cta.href} className={`${ctaCls} text-sm`}>
+            <NavLink href={cta.href} className={`${ctaCls} text-sm`}>
               {cta.label}
-            </Link>
+            </NavLink>
           )}
           {(links.length > 0 || session) && (
             <MobileMenu>
               {links.map((l) => (
-                <Link key={l.href} href={l.href} className={`${linkCls(l.tone)} px-4 py-3 rounded-xl hover:bg-brand-cream/10`}>
+                <NavLink key={l.href} href={l.href} className={`${linkCls(l.tone)} px-4 py-3 rounded-xl hover:bg-brand-cream/10`}>
                   {l.label}
-                </Link>
+                </NavLink>
               ))}
               {session && signOut("w-full text-left px-4 py-3 rounded-xl text-brand-cream/60 hover:text-brand-cream hover:bg-brand-cream/10 transition-colors")}
             </MobileMenu>

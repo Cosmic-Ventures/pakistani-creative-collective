@@ -16,8 +16,14 @@
   --font-body: var(--font-body-sans), sans-serif;
 }
 
-.font-heading {
-  letter-spacing: 0.01em;
+/* Brand tracking of -25 thousandths of an em. Recalculate at each
+   element's own font size, including form controls and utility-styled labels. */
+body,
+body *,
+body *::before,
+body *::after,
+body *::placeholder {
+  letter-spacing: -0.025em;
 }
 
 /*
@@ -64,4 +70,28 @@ button:not(:disabled),
 .reveal.reveal-hidden {
   opacity: 0;
   transform: translateY(32px);
+}
+
+header a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+/* Keep the bar visible from the link transition through streamed page content. */
+body:has([data-navigation-pending]) .navigation-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--color-brand-mint);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:has([data-navigation-pending]) .navigation-progress::before {
+    animation: navigation-sweep 1.25s ease-in-out infinite;
+  }
+}
+
+@keyframes navigation-sweep {
+  from { transform: translateX(-70%); }
+  to { transform: translateX(100%); }
 }
