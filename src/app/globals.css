@@ -65,3 +65,27 @@ button:not(:disabled),
   opacity: 0;
   transform: translateY(32px);
 }
+
+header a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+/* Keep the bar visible from the link transition through streamed page content. */
+body:has([data-navigation-pending]) .navigation-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--color-brand-mint);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:has([data-navigation-pending]) .navigation-progress::before {
+    animation: navigation-sweep 1.25s ease-in-out infinite;
+  }
+}
+
+@keyframes navigation-sweep {
+  from { transform: translateX(-70%); }
+  to { transform: translateX(100%); }
+}

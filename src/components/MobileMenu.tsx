@@ -21,7 +21,7 @@ export default function MobileMenu({ children }: { children: React.ReactNode }) 
           <path className="hidden group-open:block" d="M6 6l12 12M18 6L6 18" />
         </svg>
       </summary>
-      <div className="absolute right-0 top-12 w-64 rounded-2xl border border-white/60 bg-brand-green shadow-xl shadow-black/40 p-2 flex flex-col text-base">
+      <div className="absolute right-0 top-12 max-h-[calc(100dvh-5rem)] overflow-y-auto w-64 rounded-2xl border border-white/60 bg-brand-green shadow-xl shadow-black/40 p-2 flex flex-col text-base">
         {children}
       </div>
     </details>

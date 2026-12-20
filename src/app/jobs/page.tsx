@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/NavLink";
 import { jobPanel } from "@/components/jobs/job-styles";
 import { db } from "@/lib/db";
 import { hasJobsAccess, JOB_TYPES, JOBS_UNAVAILABLE, jobsMigrationFallback } from "@/lib/jobs";
 import { getSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Creative Jobs" };
+export const metadata: Metadata = { title: "Jobs" };
 export const dynamic = "force-dynamic";
 
 export default async function JobsPage() {
@@ -30,16 +30,17 @@ export default async function JobsPage() {
         <Image src="/brand/vector-cameraman.png" alt="" width={180} height={180}
           className="absolute bottom-4 right-8 hidden h-40 w-40 object-contain object-bottom opacity-90 lg:block" />
         <div className="relative max-w-2xl">
-          <h1 className="font-heading text-4xl sm:text-5xl">Creative jobs</h1>
-          <p className="mt-2 text-base text-brand-cream/90">
-            Browse film, music and media roles shared by the PCC community.
-          </p>
-          {member && jobs ? (
-            <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
-              <Link href="/jobs/new" className="rounded-full bg-brand-mint px-4 py-2 text-brand-green hover:bg-brand-cream">Post a role</Link>
-              <Link href="/account/jobs" className="rounded-full border border-brand-cream/40 px-4 py-2 hover:bg-brand-cream/10">My jobs dashboard</Link>
-            </div>
-          ) : jobs && (
+          <h1 className="font-heading text-4xl sm:text-5xl">Jobs</h1>
+          <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
+            <Link href="/request" className="rounded-full bg-brand-cream px-3 py-3 sm:px-4 text-brand-green hover:bg-brand-mint">Hire Talent</Link>
+            {member && jobs && (
+              <>
+                <Link href="/jobs/new" className="rounded-full bg-brand-mint px-3 py-3 sm:px-4 text-brand-green hover:bg-brand-cream">Post a Role</Link>
+                <Link href="/account/jobs" className="rounded-full border border-brand-cream/40 px-3 py-3 sm:px-4 hover:bg-brand-cream/10">My Jobs</Link>
+              </>
+            )}
+          </div>
+          {!member && jobs && (
             <p className="mt-3 text-sm text-brand-cream/90">
               Paid members can see who’s hiring, apply and post roles.{" "}
               <Link href={session ? "/account?tab=subscribe" : "/subscribe"}
@@ -51,8 +52,7 @@ export default async function JobsPage() {
 
       <section aria-labelledby="open-roles">
         <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-brand-green/15 pb-3">
-          <h2 id="open-roles" className="font-heading text-3xl text-brand-green">Open roles</h2>
-          {jobs && <p className="text-sm text-brand-brown/75">{jobs.length} {jobs.length === 1 ? "opening" : "openings"}</p>}
+          <h2 id="open-roles" className="font-heading text-3xl text-brand-green">Open roles{jobs?.length ? ` (${jobs.length})` : null}</h2>
         </div>
         {!jobs ? <p>{JOBS_UNAVAILABLE}</p> : jobs.length === 0 ? (
           <p className={jobPanel}>There are no open roles right now. Check back for new opportunities.</p>
