@@ -88,7 +88,7 @@ export default async function AboutPage() {
         <p className="mb-[17px] text-pretty">
           Between the conversations I had with people after screenings and the discussions about the film online, I kept coming back to the same question.
         </p>
-        <p className="my-7 clear-both font-heading text-2xl leading-[1.2] text-balance text-brand-green md:text-[28px]">
+        <p className="my-7 clear-both w-full font-heading text-[clamp(1.25rem,5.85vw,1.5rem)] leading-[1.2] md:text-balance text-brand-green md:text-[28px]">
           There were so many of us. Why did we still feel so disconnected?
         </p>
         <p className="mb-[17px] text-pretty">
@@ -104,8 +104,11 @@ export default async function AboutPage() {
           If the Pakistani Creative Collective feels exclusionary to you, that’s how we’ve always felt. We deserve a place for us.
         </p>
         <footer className="mt-6 text-brand-green">
-          With love,
-          <span className="block font-heading text-[28px] leading-[1.12] md:text-[34px]">Aneesa</span>
+          <span className="block font-heading text-[28px] leading-[1.12] md:text-[34px]">Aneesa Khan</span>
+          <a href="https://aneesatalks.com" target="_blank" rel="noopener noreferrer"
+            className="mt-1 inline-block text-base underline underline-offset-4">
+            aneesatalks.com
+          </a>
         </footer>
       </article>
 
@@ -114,7 +117,7 @@ export default async function AboutPage() {
         <div className="grid gap-4 md:grid-cols-3">
           {TEAM.map(({ slug, name, title }) => {
             const profile = profiles.find((person) => person.slug === slug);
-            const style = "flex items-center gap-4 rounded-3xl bg-brand-mint/30 p-5 text-brand-green md:flex-col md:py-7 md:text-center";
+            const style = "flex items-center gap-4 rounded-3xl bg-brand-green p-5 text-white md:flex-col md:py-7 md:text-center";
             const card = (
               <>
                 {profile?.headshot ? (
@@ -122,19 +125,19 @@ export default async function AboutPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={profile.headshot} alt="" className="size-20 shrink-0 rounded-full object-cover md:size-32" />
                 ) : (
-                  <span aria-hidden className="grid size-20 shrink-0 place-items-center rounded-full bg-brand-mint font-heading text-2xl md:size-32">
+                  <span aria-hidden className="grid size-20 shrink-0 place-items-center rounded-full bg-brand-mint font-heading text-2xl text-brand-green md:size-32">
                     {name.split(" ").map((part) => part[0]).join("")}
                   </span>
                 )}
                 <div>
                   <h3 className="font-heading text-xl sm:text-2xl">{name}</h3>
-                  <p className="mt-1 text-sm">{title}</p>
+                  <p className="mt-1 text-sm text-brand-mint">{title}</p>
                   {profile && <span className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">View profile →</span>}
                 </div>
               </>
             );
             return profile ? (
-              <Link key={slug} href={`/directory/${slug}`} className={`${style} transition-colors hover:bg-brand-mint/50 focus-visible:outline-2 focus-visible:outline-offset-4`}>
+              <Link key={slug} href={`/directory/${slug}`} className={`${style} transition-colors hover:bg-brand-green/90 focus-visible:outline-2 focus-visible:outline-brand-green focus-visible:outline-offset-4`}>
                 {card}
               </Link>
             ) : (
