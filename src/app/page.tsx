@@ -262,15 +262,14 @@ export default async function Home() {
                 Looking to hire Pakistani creative talent?
               </h2>
               <p className="text-black/70 text-sm max-w-lg">
-                Submit a talent request and we&apos;ll match you with vetted professionals.
-                <span className="block pl-4 mt-1">All requests are screened before matching.</span>
+                Browse creative profiles or post an opening for your next project.
               </p>
             </div>
             <Link
-              href="/request"
+              href="/jobs"
               className="shrink-0 bg-brand-green hover:bg-brand-green/90 text-brand-cream font-semibold px-6 py-3 rounded-full transition-colors"
             >
-              Submit a Request
+              Explore Jobs
             </Link>
           </div>
       </div>

@@ -15,7 +15,7 @@ export default function NavLink({ href, children, className }: {
 }) {
   const pathname = usePathname();
   const current = pathname === href;
-  const section = current || pathname.startsWith(href + "/") || (href === "/jobs" && pathname === "/request");
+  const section = current || pathname.startsWith(href + "/");
 
   return (
     <Link

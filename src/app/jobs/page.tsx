@@ -51,15 +51,12 @@ export default async function JobsPage() {
               ? "Apply for creative roles, post an opening, or find Pakistani creatives to work with on your next project."
               : "Browse open roles and meet Pakistani creatives for your next project."}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
-            <Link href="/request" className="rounded-full bg-brand-cream px-3 py-3 sm:px-4 text-brand-green hover:bg-brand-mint">Hire Talent</Link>
-            {member && jobs && (
-              <>
-                <Link href="/jobs/new" className="rounded-full bg-brand-mint px-3 py-3 sm:px-4 text-brand-green hover:bg-brand-cream">Post a Role</Link>
-                <Link href="/account/jobs" className="rounded-full border border-brand-cream/40 px-3 py-3 sm:px-4 hover:bg-brand-cream/10">My Jobs</Link>
-              </>
-            )}
-          </div>
+          {member && jobs && (
+            <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
+              <Link href="/jobs/new" className="rounded-full bg-brand-mint px-4 py-3 text-brand-green hover:bg-brand-cream">Post a Role</Link>
+              <Link href="/account/jobs" className="rounded-full border border-brand-cream/40 px-4 py-3 hover:bg-brand-cream/10">My Jobs</Link>
+            </div>
+          )}
           {!member && jobs && (
             <p className="mt-3 text-sm text-brand-cream/90">
               Paid members can see who’s hiring, apply and post roles.{" "}
@@ -69,6 +66,14 @@ export default async function JobsPage() {
           )}
         </div>
       </header>
+
+      <Suspense fallback={
+        <div role="status" className="h-96 rounded-3xl bg-brand-mint/15 motion-safe:animate-pulse">
+          <span className="sr-only">Loading creative profiles…</span>
+        </div>
+      }>
+        <FeaturedCreatives />
+      </Suspense>
 
       <section aria-labelledby="open-roles">
         <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-brand-green/15 pb-3">
@@ -96,10 +101,6 @@ export default async function JobsPage() {
           </ul>
         )}
       </section>
-
-      <Suspense fallback={null}>
-        <FeaturedCreatives />
-      </Suspense>
     </div>
   );
 }
