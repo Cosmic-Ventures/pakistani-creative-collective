@@ -74,7 +74,7 @@ export default async function AboutPage() {
           </figcaption>
         </figure>
         <h1 className="mb-5 font-heading text-[31px] leading-[1.12] text-balance text-brand-green md:mb-6 md:text-[42px]">
-          To the creative waiting for their big break,
+          Dear fellow creatives,
         </h1>
         <p className="mb-[17px] text-pretty">
           If you Google “Pakistani creatives” or “Pakistanis in media,” you’ll get the same results. Riz Ahmed, Mahira Khan, Sharmeen Obaid-Chinoy, Kumail Nanjiani, Fawad Khan. All incredible creatives and trailblazers. But what about the rest of us?
