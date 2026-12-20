@@ -15,7 +15,7 @@ export default async function Nav() {
 
   // One list drives both the desktop bar and the phone menu, so they can't drift
   // apart (client, 10/22: on a phone in portrait the tabs weren't reachable).
-  const links: Item[] = [];
+  const links: Item[] = [{ href: "/about", label: "About" }];
   let cta: Item | null = null;
 
   if (prelaunch) {

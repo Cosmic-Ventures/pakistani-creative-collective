@@ -22,15 +22,13 @@ export default async function Footer() {
           </a>
         </p>
         <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <NavLink href="/about" className="hover:text-brand-green transition-colors">
+            About
+          </NavLink>
           {!prelaunch && (
-            <>
-              <NavLink href="/about" className="hover:text-brand-green transition-colors">
-                About
-              </NavLink>
-              <NavLink href="/directory" className="hover:text-brand-green transition-colors">
-                Directory
-              </NavLink>
-            </>
+            <NavLink href="/directory" className="hover:text-brand-green transition-colors">
+              Directory
+            </NavLink>
           )}
           <NavLink href="/join" className="hover:text-brand-green transition-colors">
             Join

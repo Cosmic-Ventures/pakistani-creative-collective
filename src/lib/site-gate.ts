@@ -4,7 +4,7 @@ export function gateEnabled(): boolean {
 }
 
 /**
- * Open to anyone, admin or not: the home page and the application flow.
+ * Open to anyone, admin or not: the home and About pages and the application flow.
  * `/auth` and `/join` are here because /enroll requires a signed-in session
  * (it redirects to /auth/signin itself) — without them nobody could ever
  * reach the form. `/account` is deliberately NOT here: it's the full member
@@ -13,7 +13,7 @@ export function gateEnabled(): boolean {
 // `/newsletter/unsubscribe` must work signed-out and during the curtain: it is
 // reached from an emailed link, and an unsubscribe that demands a login is both
 // broken and a CAN-SPAM problem.
-const PUBLIC_PATHS = ["/", "/enroll", "/join", "/auth", "/privacy", "/terms", "/newsletter/unsubscribe", "/api/locations"];
+const PUBLIC_PATHS = ["/", "/about", "/enroll", "/join", "/auth", "/privacy", "/terms", "/newsletter/unsubscribe", "/api/locations"];
 
 function matches(list: string[], pathname: string): boolean {
   return list.some((p) => pathname === p || (p !== "/" && pathname.startsWith(`${p}/`)));

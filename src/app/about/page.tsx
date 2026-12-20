@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/NavLink";
+import { getSession } from "@/lib/session";
+import { canBrowseSite } from "@/lib/site-gate";
 import { db } from "@/lib/db";
 import { getDisplayPrices } from "@/lib/stripe";
 
@@ -15,13 +17,15 @@ const TEAM = [
 ];
 
 export default async function AboutPage() {
-  const [prices, profiles] = await Promise.all([
+  const [session, prices, profiles] = await Promise.all([
+    getSession(),
     getDisplayPrices(),
     db.creative.findMany({
       where: { status: "APPROVED", slug: { in: TEAM.map((member) => member.slug) } },
       select: { slug: true, headshot: true },
     }),
   ]);
+  const canBrowse = canBrowseSite(session);
   const faqs = [
     {
       q: "Who can join the Pakistani Creative Collective?",
@@ -117,6 +121,8 @@ export default async function AboutPage() {
         <div className="grid gap-4 md:grid-cols-3">
           {TEAM.map(({ slug, name, title }) => {
             const profile = profiles.find((person) => person.slug === slug);
+            const path = `/directory/${slug}`;
+            const href = canBrowse ? path : `/auth/signin?next=${encodeURIComponent(path)}`;
             const style = "flex items-center gap-4 rounded-3xl bg-brand-green p-5 text-white md:flex-col md:py-7 md:text-center";
             const card = (
               <>
@@ -132,12 +138,16 @@ export default async function AboutPage() {
                 <div>
                   <h3 className="font-heading text-xl sm:text-2xl">{name}</h3>
                   <p className="mt-1 text-sm text-brand-mint">{title}</p>
-                  {profile && <span className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">View profile →</span>}
+                  {profile && (canBrowse || !session) && (
+                    <span className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">
+                      {canBrowse ? "View profile →" : "Sign in to view profile →"}
+                    </span>
+                  )}
                 </div>
               </>
             );
-            return profile ? (
-              <Link key={slug} href={`/directory/${slug}`} className={`${style} transition-colors hover:bg-brand-green/90 focus-visible:outline-2 focus-visible:outline-brand-green focus-visible:outline-offset-4`}>
+            return profile && (canBrowse || !session) ? (
+              <Link key={slug} href={href} className={`${style} transition-colors hover:bg-brand-green/90 focus-visible:outline-2 focus-visible:outline-brand-green focus-visible:outline-offset-4`}>
                 {card}
               </Link>
             ) : (
@@ -162,7 +172,12 @@ export default async function AboutPage() {
         </div>
 
         <p className="text-sm text-brand-brown/60">
-          Questions? <Link href="/account?tab=support" className="underline text-brand-green">Contact support</Link>.
+          Questions?{" "}
+          {session && canBrowse ? (
+            <Link href="/account?tab=support" className="underline text-brand-green">Contact support</Link>
+          ) : (
+            <a href="mailto:pcc@aneesatalks.com" className="underline text-brand-green">Email pcc@aneesatalks.com</a>
+          )}.
         </p>
       </section>
     </div>
