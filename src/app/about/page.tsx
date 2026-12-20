@@ -57,49 +57,55 @@ export default async function AboutPage() {
     },
   ];
 
+  const portrait = profiles.find(({ slug }) => slug === "aneesa-khan")?.headshot;
+
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-16">
-      <article>
-        <h1 className="font-heading text-4xl text-brand-green sm:text-5xl">A note from our founder</h1>
-        <div className="mt-7 space-y-5 text-base leading-relaxed sm:text-lg sm:leading-relaxed">
-          <p>
-            Google “Pakistani creatives” or “Pakistanis in media” and you’ll see a lot of the same names.
-            Riz Ahmed, Mahira Khan, Sharmeen Obaid-Chinoy, Kumail Nanjiani, Fawad Khan.
-            They’ve paved the way for so many of us. But what about the rest of us who are still waiting for our big break?
-          </p>
-          <p>
-            Why do we have to wait for something we make to go viral for someone to notice our work?
-          </p>
-          <p>
-            It was only when I took my second short film, <em>Criteria Kya Hai?</em>, on the festival
-            circuit that I realized just how far the Pakistani creative community stretches.
-            The film screened at more than ten festivals around the world and has since had over
-            22,000 views on YouTube. I’d talk to people after screenings and then find myself
-            having those same conversations in the comments online.
-          </p>
-          <p>
-            There were so many of us. How was it still so hard to find each other?
-          </p>
-          <p>
-            Our industry can be incredibly cliquey. When you’re starting out, it’s daunting enough
-            to reach out to someone you admire, let alone ask them to work with you. You have no
-            idea if they’re even open to it. I know how discouraging that can be when you’re
-            trying to get a project off the ground.
-          </p>
-          <p>
-            That’s why I started the Pakistani Creative Collective. I wanted a place where you
-            could find someone through their work and know, just by seeing them in the directory,
-            that they’re open to connecting. I wanted to see the full range of what we create,
-            including the work of people whose names you don’t know to Google yet.
-          </p>
-          <p>
-            If the Pakistani Creative Collective feels exclusionary to you, that’s how we’ve always felt.
-            We deserve a place for us.
-          </p>
-        </div>
-        <footer className="mt-7 border-l-2 border-brand-mint pl-4 text-brand-green">
-          <p className="font-heading text-2xl">Aneesa Khan</p>
-          <p className="text-sm">Founder &amp; CEO, Pakistani Creative Collective</p>
+      <article className="flow-root rounded-[28px] border border-brand-mint bg-linear-[120deg] from-brand-mint/40 to-white to-80% p-5 text-base leading-[1.52] md:p-11 md:text-lg md:leading-[1.52]">
+        <figure className="mb-6 flex items-center gap-3.5 overflow-hidden rounded-2xl bg-brand-green p-3 text-brand-cream md:float-left md:mr-[5%] md:block md:w-[32%] md:rounded-[21px] md:p-0">
+          {portrait && (
+            // The directory stores the portrait as an inline data URL.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={portrait} alt="" className="size-[76px] shrink-0 rounded-full object-cover md:aspect-square md:size-auto md:w-full md:rounded-none" />
+          )}
+          <figcaption className="text-sm md:px-6 md:py-5 md:text-base">
+            <span className="mb-1 block font-heading text-[23px] leading-[1.12] md:text-[28px]">Aneesa Khan</span>
+            Founder &amp; CEO
+          </figcaption>
+        </figure>
+        <h1 className="mb-5 font-heading text-[31px] leading-[1.12] text-balance text-brand-green md:mb-6 md:text-[42px]">
+          To the creative waiting for their big break,
+        </h1>
+        <p className="mb-[17px] text-pretty">
+          If you Google “Pakistani creatives” or “Pakistanis in media,” you’ll get the same results. Riz Ahmed, Mahira Khan, Sharmeen Obaid-Chinoy, Kumail Nanjiani, Fawad Khan. All incredible creatives and trailblazers. But what about the rest of us?
+        </p>
+        <p className="mb-[17px] text-pretty">
+          What if we didn’t have to wait to go viral? What if we could be discovered on the merits of our own work?
+        </p>
+        <p className="mb-[17px] text-pretty">
+          It wasn’t until I took my second short film, <em>Criteria Kya Hai?</em>, on the festival circuit that I realized just how expansive the Pakistani creative community is. The film screened at over ten festivals worldwide and now has over 22,000 views on YouTube.
+        </p>
+        <p className="mb-[17px] text-pretty">
+          Between the conversations I had with people after screenings and the discussions about the film online, I kept coming back to the same question.
+        </p>
+        <p className="my-7 clear-both font-heading text-2xl leading-[1.2] text-balance text-brand-green md:text-[28px]">
+          There were so many of us. Why did we still feel so disconnected?
+        </p>
+        <p className="mb-[17px] text-pretty">
+          We all wanted a way to find each other. And even when you do find someone you’d love to work with, it’s daunting to approach them when you have no idea how receptive they’ll be. Our industry can be so cliquey that it’s enough to put you off pursuing a project altogether.
+        </p>
+        <p className="mb-[17px] text-pretty">
+          That’s why I started the Pakistani Creative Collective. I wanted you to be able to log in, come across someone whose work you love and know they’re open to connecting. And I wanted them to be able to find you, too.
+        </p>
+        <p className="mb-[17px] text-pretty">
+          We deserve a space that reflects the talent our culture has to offer.
+        </p>
+        <p className="mb-[17px] text-pretty">
+          If the Pakistani Creative Collective feels exclusionary to you, that’s how we’ve always felt. We deserve a place for us.
+        </p>
+        <footer className="mt-6 text-brand-green">
+          With love,
+          <span className="block font-heading text-[28px] leading-[1.12] md:text-[34px]">Aneesa</span>
         </footer>
       </article>
 
