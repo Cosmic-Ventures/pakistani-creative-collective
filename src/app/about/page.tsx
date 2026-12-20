@@ -58,8 +58,8 @@ export default async function AboutPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-16">
-      <article className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-16">
+      <article>
         <h1 className="font-heading text-4xl text-brand-green sm:text-5xl">A note from our founder</h1>
         <div className="mt-7 space-y-5 text-base leading-relaxed sm:text-lg sm:leading-relaxed">
           <p>
@@ -138,7 +138,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section aria-labelledby="faqs" className="mx-auto max-w-3xl">
+      <section aria-labelledby="faqs">
         <h2 id="faqs" className="mb-5 font-heading text-3xl text-brand-green">Frequently asked questions</h2>
         <div className="space-y-3 mb-5">
           {faqs.map(({ q, a }) => (
