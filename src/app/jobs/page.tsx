@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import HireTalentCarousel, { type HireProfile } from "@/components/HireTalentCarousel";
 import Image from "next/image";
 import Link from "@/components/NavLink";
 import { jobPanel } from "@/components/jobs/job-styles";
@@ -8,6 +10,19 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Jobs" };
 export const dynamic = "force-dynamic";
+
+async function FeaturedCreatives() {
+  // Headshots are inline data URLs. Rotate a small sample so the board never
+  // needs to download the entire directory to show collaborators.
+  const profiles = await db.$queryRaw<HireProfile[]>`
+    SELECT slug, "firstName", "lastName", headshot, roles
+    FROM "Creative"
+    WHERE status = 'APPROVED'
+    ORDER BY random()
+    LIMIT 12
+  `;
+  return <HireTalentCarousel profiles={profiles} />;
+}
 
 export default async function JobsPage() {
   const session = await getSession();
@@ -31,6 +46,11 @@ export default async function JobsPage() {
           className="absolute bottom-4 right-8 hidden h-40 w-40 object-contain object-bottom opacity-90 lg:block" />
         <div className="relative max-w-2xl">
           <h1 className="font-heading text-4xl sm:text-5xl">Jobs</h1>
+          <p className="mt-2 max-w-xl leading-relaxed text-brand-cream/90">
+            {member
+              ? "Apply for creative roles, post an opening, or find Pakistani creatives to work with on your next project."
+              : "Browse open roles and meet Pakistani creatives for your next project."}
+          </p>
           <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
             <Link href="/request" className="rounded-full bg-brand-cream px-3 py-3 sm:px-4 text-brand-green hover:bg-brand-mint">Hire Talent</Link>
             {member && jobs && (
@@ -76,6 +96,10 @@ export default async function JobsPage() {
           </ul>
         )}
       </section>
+
+      <Suspense fallback={null}>
+        <FeaturedCreatives />
+      </Suspense>
     </div>
   );
 }
