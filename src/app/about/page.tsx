@@ -65,7 +65,7 @@ export default async function AboutPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-16">
-      <article className="flow-root rounded-[28px] border border-brand-mint bg-linear-[120deg] from-brand-mint/40 to-white to-80% p-5 text-[1.0625rem] leading-[1.52] md:p-11 md:text-[1.1875rem]">
+      <article className="@container flow-root rounded-[28px] border border-brand-mint bg-linear-[120deg] from-brand-mint/40 to-white to-80% p-5 text-[1.0625rem] leading-[1.52] md:p-11 md:text-[1.1875rem]">
         <figure className="mb-6 flex items-center gap-3.5 overflow-hidden rounded-2xl bg-brand-green p-3 text-brand-cream md:float-left md:mr-[5%] md:block md:w-[32%] md:rounded-[21px] md:p-0">
           {portrait && (
             // The directory stores the portrait as an inline data URL.
@@ -92,7 +92,7 @@ export default async function AboutPage() {
         <p className="mb-[17px] text-pretty">
           Between the conversations I had with people after screenings and the discussions about the film online, I kept coming back to the same question.
         </p>
-        <p className="my-7 clear-both w-full font-heading text-[clamp(1.25rem,5.85vw,1.5rem)] leading-[1.2] md:text-balance text-brand-green md:text-[28px]">
+        <p className="my-7 clear-both w-full font-heading text-[clamp(1.125rem,7.3cqw,2.5rem)] leading-[1.2] text-balance text-brand-green @min-[35rem]:text-[clamp(1.25rem,3.7cqw,2.375rem)]">
           There were so many of us. Why did we still feel so disconnected?
         </p>
         <p className="mb-[17px] text-pretty">
