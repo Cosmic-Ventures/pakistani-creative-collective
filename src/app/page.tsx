@@ -5,6 +5,7 @@ import Reveal from "@/components/Reveal";
 import StackedSection from "@/components/StackedSection";
 import AccessComparison from "@/components/AccessComparison";
 import { EXPERIENCE_TIERS } from "@/lib/experience-levels";
+import { gateEnabled } from "@/lib/site-gate";
 import { getDisplayPrices } from "@/lib/stripe";
 
 // 10/02 round: "remove any information that is redundant to what has previously
@@ -243,7 +244,8 @@ export default async function Home() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
         <h2 className="font-heading font-bold text-2xl text-brand-cream mb-2">Free vs. Member Access</h2>
         <p className="text-brand-cream/70 mb-8 text-sm max-w-2xl">
-          Every creative is listed for free. Membership is {prices.monthly}/month or {prices.annual}/year
+          Every creative is listed for free. {gateEnabled() ? "At launch, membership will cost" : "Membership costs"}{" "}
+          {prices.monthly} USD/month or {prices.annual} USD/year
           and covers running the platform, reviewing applications, and handling requests so contact
           details stay private.
         </p>

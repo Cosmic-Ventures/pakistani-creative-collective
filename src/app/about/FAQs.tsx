@@ -8,10 +8,8 @@ const support = (
 );
 
 export default async function FAQs({ preview }: { preview: boolean }) {
-  // Advertise the planned rates during prelaunch. Once checkout opens,
-  // use the same price source as the subscription page.
   const prelaunch = gateEnabled();
-  const prices = prelaunch ? { monthly: "$6.99", annual: "$70" } : await getDisplayPrices();
+  const prices = await getDisplayPrices();
 
   const groups = [
     {
