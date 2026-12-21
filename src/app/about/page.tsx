@@ -32,6 +32,23 @@ export default async function AboutPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-16">
+      {preview && (
+        <section aria-labelledby="preview-status" className="rounded-3xl bg-brand-green p-6 font-bold text-white sm:p-8">
+          <h2 id="preview-status" className="font-heading text-2xl text-brand-mint sm:text-3xl">
+            Applications are open. The directory is in private preview.
+          </h2>
+          <p className="mt-4 leading-relaxed">
+            Anyone can register and apply to join PCC for free. Registering or submitting an application alone
+            doesn’t give you access to the directory.
+          </p>
+          <p className="mt-3 leading-relaxed">
+            If your account is linked to an approved creative profile, you can try all paid membership features
+            for free during the preview, including the directory, Jobs and the Community Dashboard.
+            This temporary access ends when the directory and paid subscriptions open to the public.
+          </p>
+        </section>
+      )}
+
       <article className="@container flow-root rounded-[28px] border border-brand-mint bg-linear-[120deg] from-brand-mint/40 to-white to-80% p-5 text-[1.0625rem] leading-[1.52] md:p-11 md:text-[1.1875rem]">
         <figure className="mb-6 flex items-center gap-3.5 overflow-hidden rounded-2xl bg-brand-green p-3 text-brand-cream md:float-left md:mr-[5%] md:block md:w-[32%] md:rounded-[21px] md:p-0">
           {portrait && (
@@ -123,23 +140,6 @@ export default async function AboutPage() {
           })}
         </div>
       </section>
-
-      {preview && (
-        <section aria-labelledby="preview-status" className="rounded-3xl bg-brand-green p-6 font-bold text-white sm:p-8">
-          <h2 id="preview-status" className="font-heading text-2xl text-brand-mint sm:text-3xl">
-            Applications are open. The directory is in private preview.
-          </h2>
-          <p className="mt-4 leading-relaxed">
-            Anyone can register and apply to join PCC for free. Registering or submitting an application alone
-            doesn’t give you access to the directory.
-          </p>
-          <p className="mt-3 leading-relaxed">
-            If your account is linked to an approved creative profile, you can try all paid membership features
-            for free during the preview, including the directory, Jobs and the Community Dashboard.
-            This temporary access ends when the directory and paid subscriptions open to the public.
-          </p>
-        </section>
-      )}
 
       <FAQs preview={preview} />
     </div>
