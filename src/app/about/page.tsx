@@ -3,7 +3,8 @@ import Link from "@/components/NavLink";
 import { getSession } from "@/lib/session";
 import { canBrowseSite } from "@/lib/site-gate";
 import { db } from "@/lib/db";
-import { getDisplayPrices } from "@/lib/stripe";
+import { trialActive } from "@/lib/trial-access";
+import FAQs from "./FAQs";
 
 export const metadata: Metadata = {
   title: "About",
@@ -17,49 +18,15 @@ const TEAM = [
 ];
 
 export default async function AboutPage() {
-  const [session, prices, profiles] = await Promise.all([
+  const [session, profiles] = await Promise.all([
     getSession(),
-    getDisplayPrices(),
     db.creative.findMany({
       where: { status: "APPROVED", slug: { in: TEAM.map((member) => member.slug) } },
       select: { slug: true, headshot: true },
     }),
   ]);
   const canBrowse = canBrowseSite(session);
-  const faqs = [
-    {
-      q: "Who can join the Pakistani Creative Collective?",
-      a: "Pakistani creatives in film, music, fashion, art, and media, wherever you're based. Every application is reviewed individually.",
-    },
-    {
-      q: "Does it cost anything to be listed?",
-      a: "No. Creating a profile and being listed in the directory is free.",
-    },
-    {
-      q: "What does membership include, and what does it cost?",
-      a: `Members see full profiles, search with advanced filters, submit contact requests, and use the private Community Dashboard. Membership is ${prices.monthly}/month or ${prices.annual}/year, with discounts available through community partners.`,
-    },
-    {
-      q: "How do I contact a creative?",
-      a: "Members submit a contact request. It goes to Aneesa Talks first and is forwarded to the creative, who decides whether to respond. Email addresses and phone numbers are never public.",
-    },
-    {
-      q: "What is the Work For Hire card?",
-      a: "It appears on a profile when that creative is open to working and collaborating. It shows how they charge, who they're open to working with, their roles, and whether they travel.",
-    },
-    {
-      q: "Why was my contact request not sent?",
-      a: "Creatives choose which experience levels they're open to working with. A request is only sent when your level is one of them.",
-    },
-    {
-      q: "How do I update or remove my profile?",
-      a: "You can edit or remove your profile at any time from the My Profile tab in your account.",
-    },
-    {
-      q: "Who do I contact for help?",
-      a: "Use the Customer Support tab in your account, or email pcc@aneesatalks.com.",
-    },
-  ];
+  const preview = trialActive();
 
   const portrait = profiles.find(({ slug }) => slug === "aneesa-khan")?.headshot;
 
@@ -157,29 +124,24 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section aria-labelledby="faqs">
-        <h2 id="faqs" className="mb-5 font-heading text-3xl text-brand-green">Frequently asked questions</h2>
-        <div className="space-y-3 mb-5">
-          {faqs.map(({ q, a }) => (
-            <details key={q} className="group bg-white border border-brand-green/10 rounded-2xl px-5 py-4">
-              <summary className="cursor-pointer font-semibold text-brand-green list-none flex justify-between gap-4">
-                {q}
-                <span className="text-brand-green/50 group-open:rotate-45 transition-transform">+</span>
-              </summary>
-              <p className="text-sm text-brand-brown/80 leading-relaxed mt-3">{a}</p>
-            </details>
-          ))}
-        </div>
+      {preview && (
+        <section aria-labelledby="preview-status" className="rounded-3xl bg-brand-green p-6 font-bold text-white sm:p-8">
+          <h2 id="preview-status" className="font-heading text-2xl text-brand-mint sm:text-3xl">
+            Applications are open. The directory is in private preview.
+          </h2>
+          <p className="mt-4 leading-relaxed">
+            Anyone can register and apply to join PCC for free. Registering or submitting an application alone
+            doesn’t give you access to the directory.
+          </p>
+          <p className="mt-3 leading-relaxed">
+            If your account is linked to an approved creative profile, you can try all paid membership features
+            for free during the preview, including the directory, Jobs and the Community Dashboard.
+            This temporary access ends when the directory and paid subscriptions open to the public.
+          </p>
+        </section>
+      )}
 
-        <p className="text-sm text-brand-brown/60">
-          Questions?{" "}
-          {session && canBrowse ? (
-            <Link href="/account?tab=support" className="underline text-brand-green">Contact support</Link>
-          ) : (
-            <a href="mailto:pcc@aneesatalks.com" className="underline text-brand-green">Email pcc@aneesatalks.com</a>
-          )}.
-        </p>
-      </section>
+      <FAQs preview={preview} />
     </div>
   );
 }
