@@ -1,5 +1,9 @@
 import Stripe from "stripe";
+import { gateEnabled } from "./site-gate";
 import { unstable_cache } from "next/cache";
+import { FALLBACK_PRICES, type DisplayPrices } from "./membership-prices";
+
+export type { DisplayPrices } from "./membership-prices";
 
 export const isStripeConfigured = !!process.env.STRIPE_SECRET_KEY;
 
@@ -31,52 +35,25 @@ export const stripe = new Proxy({} as Stripe, {
 export const PRICE_MONTHLY = process.env.STRIPE_PRICE_MONTHLY ?? "";
 export const PRICE_ANNUAL = process.env.STRIPE_PRICE_ANNUAL ?? "";
 
-export type DisplayPrices = {
-  monthly: string;
-  annual: string;
-  /** Percentage saved by paying yearly, or null when it can't be computed. */
-  annualSavingPercent: number | null;
-};
-
-/**
- * Shown when Stripe isn't configured (the pre-launch demo mode) or a price
- * lookup fails. These are the only hard-coded amounts left in the app and they
- * are a fallback, not the source of truth — keep them in step with the live
- * Stripe Prices so a degraded render doesn't advertise something different.
- */
-export const FALLBACK_PRICES: DisplayPrices = {
-  monthly: "$5.99",
-  annual: "$60",
-  annualSavingPercent: 17,
-};
-
 function formatAmount(unitAmount: number | null, currency: string): string | null {
   if (unitAmount == null) return null;
   const major = unitAmount / 100;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: currency.toUpperCase(),
-    // Whole amounts read better without the trailing ".00" ($80, not $80.00).
+    // Omit trailing cents for whole amounts.
     minimumFractionDigits: Number.isInteger(major) ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(major);
 }
 
-/**
- * The prices to display, read from Stripe itself.
- *
- * Every price shown to a user comes from here, so the page can't advertise one
- * amount while checkout charges another — the two are set in completely
- * different places (this app's copy vs. the Stripe Price behind
- * STRIPE_PRICE_MONTHLY), and Stripe Prices are immutable, so changing an amount
- * always means pointing at a new Price ID. Reading it back is the only way the
- * two stay honest.
- *
- * Cached for an hour: prices change roughly never, and this is called from
- * several pages that would otherwise hit the Stripe API on every render.
- * A failed lookup degrades to FALLBACK_PRICES rather than breaking the page.
- */
-export const getDisplayPrices = unstable_cache(
+// Checkout is closed during private preview. Keep advertised launch prices
+// independent of the Stripe IDs until public subscriptions open.
+export async function getDisplayPrices(): Promise<DisplayPrices> {
+  return gateEnabled() ? FALLBACK_PRICES : getStripeDisplayPrices();
+}
+
+const getStripeDisplayPrices = unstable_cache(
   async (): Promise<DisplayPrices> => {
     if (!isStripeConfigured || !PRICE_MONTHLY || !PRICE_ANNUAL) return FALLBACK_PRICES;
 
@@ -105,6 +82,6 @@ export const getDisplayPrices = unstable_cache(
       return FALLBACK_PRICES;
     }
   },
-  ["stripe-display-prices"],
+  ["stripe-display-prices", PRICE_MONTHLY, PRICE_ANNUAL, JSON.stringify(FALLBACK_PRICES)],
   { revalidate: 3600, tags: ["stripe-prices"] }
 );

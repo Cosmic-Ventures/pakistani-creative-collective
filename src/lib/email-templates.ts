@@ -1,3 +1,5 @@
+import { FALLBACK_PRICES } from "./membership-prices";
+
 /**
  * The member-facing email templates, and the little markup language the admin
  * panel edits them in.
@@ -109,7 +111,7 @@ Thank you for being part of this from the beginning.`,
       { name: "firstName", description: "Creative's first name", sample: "Sara" },
       { name: "profileUrl", description: "Link to their public profile", sample: "https://pcc.aneesatalks.com/directory/sara-khan", kind: "url" },
       { name: "subscribeUrl", description: "Link to the subscribe page", sample: "https://pcc.aneesatalks.com/subscribe", kind: "url" },
-      { name: "monthlyPrice", description: "Current monthly price, read from Stripe", sample: "$7.99" },
+      { name: "monthlyPrice", description: "Monthly membership price", sample: FALLBACK_PRICES.monthly },
     ],
   },
   {

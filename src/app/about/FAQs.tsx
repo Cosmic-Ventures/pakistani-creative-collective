@@ -8,37 +8,10 @@ const support = (
 );
 
 export default async function FAQs({ preview }: { preview: boolean }) {
-  // Advertise the planned rates during prelaunch. Once checkout opens,
-  // use the same price source as the subscription page.
   const prelaunch = gateEnabled();
-  const prices = prelaunch ? { monthly: "$6.99", annual: "$70" } : await getDisplayPrices();
+  const prices = await getDisplayPrices();
 
   const groups = [
-    {
-      title: "Joining the Collective",
-      items: [
-        {
-          q: "Who can join the Pakistani Creative Collective?",
-          a: "Pakistani creatives working in film, music, fashion, art, media and other creative disciplines, whether you’re based in Pakistan or anywhere else in the world.",
-        },
-        {
-          q: "Can I apply if I’m just starting my creative career?",
-          a: "Absolutely. PCC welcomes creatives at every stage of their career, from emerging talent to established industry professionals.",
-        },
-        {
-          q: "Does it cost anything to be listed in the directory?",
-          a: "No. Applying, creating a profile and keeping your listing in the directory are free.",
-        },
-        {
-          q: "How long does the application review process take?",
-          a: "Aneesa Talks reviews each application individually. Review times depend on how many applications we receive. We’ll email you once we’ve made a decision.",
-        },
-        {
-          q: "Can I list multiple creative disciplines and locations?",
-          a: "Yes. You can select multiple creative roles and mediums and list up to three locations on your profile.",
-        },
-      ],
-    },
     {
       title: "Membership & Access",
       items: [
@@ -134,6 +107,14 @@ export default async function FAQs({ preview }: { preview: boolean }) {
   return (
     <section aria-labelledby="faqs">
       <h2 id="faqs" className="font-heading text-3xl text-brand-green">Frequently asked questions</h2>
+      <div className="mt-6 rounded-3xl bg-brand-green p-6 text-white sm:p-8">
+        <h3 className="font-heading text-2xl text-balance">
+          Who can join the Pakistani Creative Collective?
+        </h3>
+        <p className="mt-2 leading-relaxed">
+          Any creatives with ties to Pakistan and across the diaspora can apply, from people working on their first projects to those with years of credits.
+        </p>
+      </div>
       {groups.map(({ title, items }) => (
         <div key={title} className="mt-8">
           <h3 className="mb-4 font-heading text-2xl text-brand-green">{title}</h3>
