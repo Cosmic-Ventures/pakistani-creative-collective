@@ -107,12 +107,14 @@ export default async function FAQs({ preview }: { preview: boolean }) {
   return (
     <section aria-labelledby="faqs">
       <h2 id="faqs" className="font-heading text-3xl text-brand-green">Frequently asked questions</h2>
-      <h3 className="mt-6 font-heading text-2xl text-brand-green">
-        Who can join the Pakistani Creative Collective?
-      </h3>
-      <p className="mt-2 leading-relaxed text-brand-brown/85">
-        Any creatives with ties to Pakistan and across the diaspora can apply, from people working on their first projects to those with years of credits.
-      </p>
+      <div className="mt-6 rounded-3xl bg-brand-green p-6 text-white sm:p-8">
+        <h3 className="font-heading text-2xl text-balance">
+          Who can join the Pakistani Creative Collective?
+        </h3>
+        <p className="mt-2 leading-relaxed">
+          Any creatives with ties to Pakistan and across the diaspora can apply, from people working on their first projects to those with years of credits.
+        </p>
+      </div>
       {groups.map(({ title, items }) => (
         <div key={title} className="mt-8">
           <h3 className="mb-4 font-heading text-2xl text-brand-green">{title}</h3>
