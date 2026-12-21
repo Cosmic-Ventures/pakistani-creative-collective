@@ -3,6 +3,7 @@ import Link from "@/components/NavLink";
 import { getSession } from "@/lib/session";
 import { canBrowseSite } from "@/lib/site-gate";
 import { db } from "@/lib/db";
+import { trialActive } from "@/lib/trial-access";
 import { getDisplayPrices } from "@/lib/stripe";
 
 export const metadata: Metadata = {
@@ -156,6 +157,23 @@ export default async function AboutPage() {
           })}
         </div>
       </section>
+
+      {trialActive() && (
+        <section aria-labelledby="preview-status" className="rounded-3xl bg-brand-green p-6 font-bold text-white sm:p-8">
+          <h2 id="preview-status" className="font-heading text-2xl text-brand-mint sm:text-3xl">
+            Applications are open. The directory is in private preview.
+          </h2>
+          <p className="mt-4 leading-relaxed">
+            Anyone can register and apply to join PCC for free. Registering or submitting an application alone
+            doesn’t give you access to the directory.
+          </p>
+          <p className="mt-3 leading-relaxed">
+            If your account is linked to an approved creative profile, you can try all paid membership features
+            for free during the preview, including the directory, Jobs and the Community Dashboard.
+            This temporary access ends when the directory and paid subscriptions open to the public.
+          </p>
+        </section>
+      )}
 
       <section aria-labelledby="faqs">
         <h2 id="faqs" className="mb-5 font-heading text-3xl text-brand-green">Frequently asked questions</h2>
