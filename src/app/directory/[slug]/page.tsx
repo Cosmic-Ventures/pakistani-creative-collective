@@ -1,3 +1,6 @@
+import { Biography, Roles } from "./ProfileText";
+import Portrait from "./Portrait";
+import "./profile.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -113,7 +116,7 @@ export default async function MemberPage({
   ];
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] bg-brand-green print-area">
+    <div className="relative min-h-[calc(100vh-4rem)] bg-brand-green print-area creative-profile">
       <Image
         src="/brand/hero-bg.png"
         alt=""
@@ -122,8 +125,8 @@ export default async function MemberPage({
         className="object-cover opacity-70 pointer-events-none select-none print:hidden"
       />
 
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <div className="flex items-center justify-between mb-8 print:hidden">
+      <div className="profile-shell relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="profile-tools flex items-center justify-between mb-8 print:hidden">
           <Link
             href="/directory"
             className="inline-flex items-center gap-1 text-sm text-brand-cream/70 hover:text-brand-cream transition-colors"
@@ -145,63 +148,54 @@ export default async function MemberPage({
           )}
         </div>
 
-        {/* ── Identity / Biography / Details / Work-For-Hire ───────── */}
-        {/* Paid layout: two independent flex columns rather than a two-row grid.
-            A grid row's height is set by its tallest cell, so pairing a short
-            IdentityCard against a tall details column (video embed and all)
-            left a dead gap below the card before Biography could start below
-            it — client feedback (08/27 round): "remove empty space between
-            blocks". Stacking each column's own cards with flex removes that:
-            each column is exactly as tall as its own content. */}
-        {showFull ? (
-          <div className="grid gap-6 items-start lg:grid-cols-2">
-            <div className="flex flex-col gap-6">
-              <IdentityCard
-                fullName={fullName}
-                subtitle={subtitle}
-                headshot={creative.headshot}
-                location={locations.length ? locations.join(" · ") : creative.location}
-                roles={creative.roles}
-                experienceLevel={creative.experienceLevel}
-                headlineLink={headlineLink}
-                socials={socials}
-              />
+        <IdentityCard
+          fullName={fullName}
+          subtitle={subtitle}
+          headshot={creative.headshot}
+          location={locations.length ? locations.join(" · ") : creative.location}
+          roles={creative.roles}
+          experienceLevel={creative.experienceLevel}
+          headlineLink={headlineLink}
+          socials={showFull ? socials : []}
+        />
 
-              {/* Education / availability / languages / medium sit under the
-                  identity card; Biography moved to the right column so it reads
-                  beside the card (client feedback 10/02). */}
-              <div className="text-brand-cream space-y-5 px-1">
-                {creative.education && <Detail label="Education" value={creative.education} />}
-                {creative.availability && <Detail label="Availability" value={creative.availability} />}
-                {creative.languages.length > 0 && (
-                  <Detail label="Languages" value={creative.languages.join(", ")} />
-                )}
-                {creative.mediums.length > 0 && (
-                  <Detail label="Medium(s)" value={creative.mediums.join(", ")} />
-                )}
-              </div>
-
-              {session && (
-                <div className="bg-brand-mint rounded-3xl p-7 print:hidden">
-                  <p className="text-brand-green mb-3 text-sm">
-                    <span className="font-semibold">Want to work with {creative.firstName}?</span>{" "}
-                    Submit a contact request and our team will facilitate the introduction.
-                  </p>
-                  <Link
-                    href={`/directory/${creative.slug}/request`}
-                    className="inline-block bg-brand-green text-brand-cream font-semibold px-5 py-2.5 rounded-full hover:bg-brand-green/90 transition-colors text-sm"
-                  >
-                    Submit contact request →
-                  </Link>
+        <div className="profile-layout">
+          <div className="profile-stack">
+            <BiographyCard bio={bio} />
+            {showFull && (
+              <>
+                <div className="profile-facts text-brand-cream">
+                  {creative.education && <Detail label="Education" value={creative.education} />}
+                  {creative.availability && <Detail label="Availability" value={creative.availability} />}
+                  {creative.languages.length > 0 && (
+                    <Detail label="Languages" value={creative.languages.join(", ")} />
+                  )}
+                  {creative.mediums.length > 0 && (
+                    <Detail label="Medium(s)" value={creative.mediums.join(", ")} />
+                  )}
                 </div>
-              )}
-            </div>
 
-            <div className="flex flex-col gap-6 min-w-0">
-              <BiographyCard bio={bio} />
-
+                {session && (
+                  <div className="profile-contact bg-brand-mint rounded-3xl p-7 print:hidden">
+                    <p className="text-brand-green mb-3 text-sm">
+                      <span className="font-semibold">Want to work with {creative.firstName}?</span>{" "}
+                      Submit a contact request and our team will facilitate the introduction.
+                    </p>
+                    <Link
+                      href={`/directory/${creative.slug}/request`}
+                      className="inline-block bg-brand-green text-brand-cream font-semibold px-5 py-2.5 rounded-full hover:bg-brand-green/90 transition-colors text-sm"
+                    >
+                      Submit contact request →
+                    </Link>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          {showFull && (
+            <div className="profile-stack">
               {workSamples.length > 0 && (
-                <div>
+                <div className="profile-samples">
                   <p className="font-heading font-bold text-brand-cream text-lg tracking-wide mb-3 px-1">
                     Work Samples
                   </p>
@@ -223,7 +217,7 @@ export default async function MemberPage({
                 creative.travel ||
                 headlineLink ||
                 creative.preferredProjectTypes.length > 0) && (
-                <div className="bg-brand-green border border-brand-cream/10 rounded-3xl p-7 sm:p-8">
+                <div className="profile-hire bg-brand-green border border-brand-cream/10 rounded-3xl p-7 sm:p-8">
                   <div className="flex items-center justify-center gap-3 mb-6">
                     <span className="h-px flex-1 bg-brand-cream/30" />
                     <span className="text-brand-cream text-xs">☾</span>
@@ -263,16 +257,7 @@ export default async function MemberPage({
                     {creative.roles.length > 0 && (
                       <div>
                         <dt className="font-semibold text-brand-cream mb-2">Role(s)</dt>
-                        <dd className="flex flex-wrap gap-2">
-                          {creative.roles.map((r) => (
-                            <span
-                              key={r}
-                              className="text-xs uppercase font-semibold border border-brand-cream/40 text-brand-cream px-3 py-1 rounded-full"
-                            >
-                              {r}
-                            </span>
-                          ))}
-                        </dd>
+                        <dd><Roles roles={creative.roles} /></dd>
                       </div>
                     )}
                     {creative.travel && <WfhRow label="Travel" value={creative.travel} />}
@@ -280,25 +265,8 @@ export default async function MemberPage({
                 </div>
               )}
             </div>
-          </div>
-        ) : (
-          /* Free profile: unchanged single-row 5-col layout — the dead-space
-             and equal-width feedback only concerned the paid view above. */
-          <div className="grid gap-6 items-start lg:grid-cols-5">
-            <IdentityCard
-              fullName={fullName}
-              subtitle={subtitle}
-              headshot={creative.headshot}
-              location={locations.length ? locations.join(" · ") : creative.location}
-              roles={creative.roles}
-              experienceLevel={creative.experienceLevel}
-              headlineLink={headlineLink}
-              socials={[]}
-              className="lg:col-span-2"
-            />
-            <BiographyCard bio={bio} className="lg:col-span-3" />
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Locked CTA for non-paid viewers */}
         {!showFull && (
@@ -349,80 +317,64 @@ function IdentityCard({
     .slice(0, 2)
     .join("");
   return (
-    <div className={`bg-brand-green border border-brand-cream/10 rounded-3xl p-7 sm:p-8 ${className}`}>
+    <div className={`profile-identity bg-brand-green border border-brand-cream/10 rounded-3xl p-7 sm:p-8 ${className}`}>
       {headshot ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={headshot}
-          alt={fullName}
-          className="w-28 h-28 rounded-2xl object-cover mb-5"
-        />
+        <Portrait src={headshot} name={fullName} initials={initials} />
       ) : (
-        <div className="w-20 h-20 rounded-2xl bg-brand-mint/40 flex items-center justify-center text-brand-green font-heading font-bold text-2xl mb-5">
-          {initials}
-        </div>
+        <div className="portrait initials font-heading">{initials}</div>
       )}
-      <h1 className="font-heading font-bold text-3xl sm:text-4xl text-brand-cream leading-[0.95] tracking-tight">
-        {fullName}
-      </h1>
-      {subtitle && <p className="text-sm text-brand-cream/60 mt-2">{subtitle}</p>}
+      <div className="profile-intro">
+        <h1 className="font-heading font-bold text-3xl sm:text-4xl text-brand-cream leading-[0.95] tracking-tight">
+          {fullName}
+        </h1>
+        {subtitle && <p className="text-sm text-brand-cream/60 mt-2">{subtitle}</p>}
 
-      {/* Three kinds of tag, three rows, three looks (client, 10/22): where they
-          are (yellow), how experienced (cream), then what they do (mint). */}
-      <div className="flex flex-col items-start gap-2 mt-5">
-        {location && (
-          <span className="text-xs uppercase font-semibold bg-[#FFE08A] text-brand-green px-3 py-1 rounded-full">
-            {location}
-          </span>
+        {/* Three kinds of tag, three rows, three looks (client, 10/22): where they
+            are (yellow), how experienced (cream), then what they do (mint). */}
+        <div className="profile-tags flex flex-wrap gap-2 mt-5">
+          {location && (
+            <span className="text-xs uppercase font-semibold bg-[#FFE08A] text-brand-green px-3 py-1 rounded-full">
+              {location}
+            </span>
+          )}
+          {experienceLevel && (
+            <span className="text-xs uppercase font-semibold bg-brand-cream text-brand-green px-3 py-1 rounded-full">
+              {experienceLevel}
+            </span>
+          )}
+          {roles.length > 0 && <Roles roles={roles} />}
+        </div>
+
+        {headlineLink && (
+          <a
+            href={normalizeUrl(headlineLink)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-sm text-brand-cream font-medium hover:text-brand-cream/70 transition-colors mt-5"
+          >
+            <GlobeGlyph /> {headlineLink.replace(/^https?:\/\//, "")}
+          </a>
         )}
-        {experienceLevel && (
-          <span className="text-xs uppercase font-semibold bg-brand-cream text-brand-green px-3 py-1 rounded-full">
-            {experienceLevel}
-          </span>
-        )}
-        {roles.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {roles.map((r) => (
-              <span
-                key={r}
-                className="text-xs uppercase font-semibold bg-brand-mint text-brand-green px-3 py-1 rounded-full"
-              >
-                {r}
-              </span>
+
+        {socials.length > 0 && (
+          <div className="profile-socials flex flex-wrap gap-3 mt-5">
+            {socials.map((s) => (
+              <SocialIcon key={s.kind} href={s.href} kind={s.kind} />
             ))}
           </div>
         )}
       </div>
-
-      {headlineLink && (
-        <a
-          href={normalizeUrl(headlineLink)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-sm text-brand-cream font-medium hover:text-brand-cream/70 transition-colors mt-5"
-        >
-          <GlobeGlyph /> {headlineLink.replace(/^https?:\/\//, "")}
-        </a>
-      )}
-
-      {socials.length > 0 && (
-        <div className="flex flex-wrap gap-3 mt-5">
-          {socials.map((s) => (
-            <SocialIcon key={s.kind} href={s.href} kind={s.kind} />
-          ))}
-        </div>
-      )}
     </div>
   );
 }
 
 function BiographyCard({ bio, className = "" }: { bio: string; className?: string }) {
   return (
-    <div className={`bg-brand-mint rounded-3xl p-7 sm:p-8 ${className}`}>
+    <div className={`profile-bio bg-brand-mint rounded-3xl p-7 sm:p-8 ${className}`}>
       <p className="font-heading font-bold text-brand-green text-lg tracking-wide mb-3">
         Biography
       </p>
-      <p className="text-brand-green/90 text-sm leading-relaxed">{bio}</p>
+      <Biography bio={bio} />
     </div>
   );
 }
