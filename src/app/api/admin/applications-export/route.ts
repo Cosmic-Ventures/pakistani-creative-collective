@@ -77,6 +77,14 @@ export async function GET(request: NextRequest) {
 
   const rows = creatives.map((c) => {
     const record: Record<string, unknown> = { ...c, hasHeadshot: Boolean(c.headshot) };
+    if (Array.isArray(c.workSamples)) {
+      record.workSamples = c.workSamples.map(sample => {
+        if (!sample || typeof sample !== "object" || Array.isArray(sample)) return sample;
+        const fields = { ...sample };
+        delete fields.cover;
+        return fields;
+      });
+    }
     return COLUMNS.map((col) => csvCell(record[col])).join(",");
   });
 

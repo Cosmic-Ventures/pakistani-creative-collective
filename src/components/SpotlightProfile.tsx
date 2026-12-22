@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MemberPhoto from "./MemberPhoto";
 
 export type SpotlightCreative = {
   slug: string;
@@ -31,15 +32,8 @@ export default function SpotlightProfile({ creatives }: { creatives: SpotlightCr
               href={`/directory/${c.slug}`}
               className="flex gap-4 items-start rounded-2xl border border-white/40 p-4 hover:border-white transition-colors"
             >
-              {c.headshot ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.headshot} alt={name} className="w-20 h-20 rounded-xl object-cover shrink-0" />
-              ) : (
-                <div className="w-20 h-20 rounded-xl bg-brand-mint/40 flex items-center justify-center text-brand-green font-heading font-bold text-xl shrink-0">
-                  {c.firstName[0]}
-                  {c.lastName[0]}
-                </div>
-              )}
+              <MemberPhoto src={c.headshot} name={name} initials={c.firstName[0] + c.lastName[0]}
+                className="w-20 h-20 rounded-xl object-cover shrink-0" />
               <div className="min-w-0">
                 <p className="font-heading font-bold text-xl leading-tight">{name}</p>
                 <div className="flex flex-wrap gap-1.5 mt-2">

@@ -59,7 +59,7 @@ export default async function AccountPage({
   const bookmarkType = rawType === "posts" ? "posts" : "profiles";
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+    <div className="play-dashboard max-w-3xl mx-auto px-4 sm:px-6 py-12">
       <h1 className="font-heading font-bold text-2xl text-brand-green mb-8">My Account</h1>
 
       <div className="bg-white rounded-2xl p-2 inline-flex gap-1 mb-6 flex-wrap">

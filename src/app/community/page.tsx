@@ -42,7 +42,7 @@ export default async function CommunityPage() {
   const covers = await getCommunityCovers(posts.map((post) => post.id));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="play-community mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <header className="mb-5 rounded-3xl bg-brand-green px-6 py-7 text-brand-cream sm:px-8 sm:py-9">
         <h1 className="font-heading text-4xl sm:text-5xl">Community Dashboard</h1>
         <p className="mt-2 max-w-2xl text-brand-cream/90">

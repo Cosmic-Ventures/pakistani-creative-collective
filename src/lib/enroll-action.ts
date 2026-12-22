@@ -1,5 +1,7 @@
 "use server";
 
+import { readCovers, coverError } from "./sample-cover";
+
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "./db";
@@ -251,12 +253,19 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
   const allRoles = [...roles, ...rolesOtherRaw.split(",").map((r) => r.trim()).filter(Boolean)];
   const allMediums = [...mediums, ...mediumsOtherRaw.split(",").map((m) => m.trim()).filter(Boolean)];
 
-  // Work samples
+  const covers = await readCovers(formData).catch(() => null);
+  if (!covers) return { error: coverError };
+  for (const n of Object.keys(covers)) {
+    if (!String(formData.get(`ws${n}Title`) ?? "").trim()) {
+      return { error: `Add a title for work sample ${n} or remove its cover.` };
+    }
+  }
   const workSamples = [1, 2, 3]
     .map((n) => {
       const roleSelect = formData.getAll(`ws${n}RoleSelect`) as string[];
       const roleOther = (formData.get(`ws${n}RoleOther`) as string) ?? "";
       return {
+        ...(covers[n] && { cover: covers[n] }),
         title: formData.get(`ws${n}Title`) as string,
         medium: formData.get(`ws${n}Medium`) as string,
         year: formData.get(`ws${n}Year`) as string,

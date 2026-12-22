@@ -31,7 +31,7 @@ export default async function AboutPage() {
   const portrait = profiles.find(({ slug }) => slug === "aneesa-khan")?.headshot;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-16">
+    <div className="play-about mx-auto max-w-6xl space-y-12 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-16">
       {preview && (
         <section aria-labelledby="preview-status" className="rounded-3xl bg-brand-green p-6 font-bold text-white sm:p-8">
           <h2 id="preview-status" className="font-heading text-2xl text-brand-mint sm:text-3xl">

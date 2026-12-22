@@ -37,7 +37,7 @@ export default async function JobsPage() {
   }).catch(jobsMigrationFallback);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-7 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-12">
+    <div className="play-board mx-auto max-w-6xl space-y-7 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-12">
       <header className="relative isolate overflow-hidden rounded-3xl bg-brand-green px-6 py-7 text-brand-cream sm:px-8 sm:py-9">
         <Image src="/brand/hero-bg.png" alt="" fill loading="eager" sizes="(min-width: 1152px) 1104px, 100vw"
           className="-z-20 object-cover opacity-70" />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, DM_Serif_Display } from "next/font/google";
 import "./globals.css";
+import "./playground.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 

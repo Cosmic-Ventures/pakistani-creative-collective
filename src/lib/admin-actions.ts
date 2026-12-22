@@ -1,5 +1,7 @@
 "use server";
 
+import { readCovers } from "./sample-cover";
+
 import { revalidatePath } from "next/cache";
 import { saveCreativeLocations, getCreativeLocationMap, locationsError } from "./creative-locations";
 import { db } from "./db";
@@ -169,10 +171,12 @@ export async function updateCreativeProfile(creativeId: string, formData: FormDa
     const locError = locationsError(locations, existingLocations);
     if (locError) throw new Error(locError);
   }
+  const covers = await readCovers(formData, (existing.workSamples ?? []) as { cover?: string }[]);
   const locationsSaved = await saveCreativeLocations(creativeId, locations);
 
   const workSamples = [1, 2, 3]
     .map((n) => ({
+      ...(covers[n] && { cover: covers[n] }),
       title: str(`ws${n}Title`),
       medium: str(`ws${n}Medium`),
       year: str(`ws${n}Year`),

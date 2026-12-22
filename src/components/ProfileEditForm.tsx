@@ -1,5 +1,7 @@
 "use client";
 
+import SampleCover from "./SampleCover";
+
 import { useActionState, useState } from "react";
 import { updateOwnProfile, type UpdateProfileResult } from "@/lib/profile-actions";
 import { SelfManagedHeadshotUpload } from "@/components/HeadshotUpload";
@@ -73,6 +75,16 @@ export function ProfileEditForm({ creative, locations }: { creative: Creative; l
         <Field label="LinkedIn" name="linkedin" values={values} update={update} />
       </div>
       <Field label="Vimeo / YouTube" name="vimeo" values={values} update={update} />
+      {Array.isArray(creative.workSamples) && creative.workSamples.map((item, i) => {
+        const sample = item as { title?: string; cover?: string };
+        return (
+          <fieldset key={i} className="min-w-0 rounded-xl border border-brand-green/20 p-4">
+            <legend className="font-semibold text-brand-green break-words">{sample.title || `Work sample ${i + 1}`}</legend>
+            <input type="hidden" name={`ws${i + 1}Title`} value={sample.title ?? ""} />
+            <SampleCover name={`ws${i + 1}Cover`} initial={sample.cover} />
+          </fieldset>
+        );
+      })}
       <button
         disabled={pending}
         className="bg-brand-green hover:bg-brand-green/90 disabled:opacity-50 text-brand-cream font-semibold px-6 py-3 rounded-full transition-colors text-sm"

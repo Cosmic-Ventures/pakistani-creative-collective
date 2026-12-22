@@ -57,7 +57,7 @@ export default async function DirectoryPage() {
   return (
     // 10/22 round: same textured green as the profile pages, with white and grey
     // text on top. Cards carry a white outline and drop shadow so they stand off it.
-    <div className="relative bg-brand-green">
+    <div className="relative bg-brand-green members">
       <Image
         src="/brand/hero-bg.png"
         alt=""
