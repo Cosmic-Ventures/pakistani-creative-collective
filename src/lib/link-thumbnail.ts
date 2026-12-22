@@ -81,10 +81,11 @@ export async function linkThumbnail(link: string | undefined): Promise<string | 
       // Keep unlisted tokens, but drop tracking parameters that break oEmbed.
       const id = url.pathname.match(/^\/(?:video\/)?(\d+)\/?$/)?.[1];
       const canonical = id && !url.searchParams.has("h") ? `https://vimeo.com/${id}` : link;
-      return (await vimeoThumbnail(canonical)) ?? ogImage(link);
+      return (await vimeoThumbnail(canonical)) ?? await ogImage(link);
     }
+    return await ogImage(link);
   } catch {
+    // The response body may fail even after fetch returned a successful status.
     return undefined;
   }
-  return ogImage(link);
 }

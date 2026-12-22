@@ -92,12 +92,12 @@ export default async function MemberPage({
   // Only shown on the full (paid/featured) view — free profiles don't list a link at all.
   const headlineLink = showFull ? (creative.website ?? creative.publicLink) : null;
   const workSamples = (creative.workSamples as
-    | { title?: string; role?: string; link?: string; medium?: string; year?: string }[]
+    | { title?: string; role?: string; link?: string; medium?: string; year?: string; cover?: string }[]
     | null) ?? [];
 
   // Preview images are only shown on the full view, so only pay for the lookups there.
   const thumbnails = showFull
-    ? await Promise.all(workSamples.map((ws) => linkThumbnail(ws.link ? normalizeUrl(ws.link) : undefined)))
+    ? await Promise.all(workSamples.map((ws) => ws.cover || linkThumbnail(ws.link ? normalizeUrl(ws.link) : undefined)))
     : [];
 
   const fullName = `${creative.firstName} ${creative.lastName}`;

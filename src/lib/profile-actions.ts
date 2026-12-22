@@ -1,5 +1,7 @@
 "use server";
 
+import { sampleCover, coverError } from "./sample-cover";
+
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
 import { getSession } from "./session";
@@ -38,11 +40,31 @@ export async function updateOwnProfile(
   const existingLocations = (await getCreativeLocationMap([{ id: creative.id, location: creative.location }])).get(creative.id) ?? [];
   const locError = locationsError(locations, existingLocations);
   if (locError) return { error: locError };
+  const samples = Array.isArray(creative.workSamples) ? creative.workSamples : [];
+  let changed = false;
+  for (const [index, item] of samples.entries()) {
+    const key = `ws${index + 1}`;
+    if (!item || typeof item !== "object" || Array.isArray(item) || !formData.has(key + "Cover")) continue;
+    if (formData.get(key + "Title") !== (item.title ?? "")) {
+      return { error: "Your work samples changed. Refresh before saving a cover." };
+    }
+    const current = typeof item.cover === "string" ? item.cover : undefined;
+    try {
+      const cover = await sampleCover(formData.get(key + "Cover"), current);
+      if (cover === current) continue;
+      changed = true;
+      if (cover) item.cover = cover;
+      else delete item.cover;
+    } catch {
+      return { error: coverError };
+    }
+  }
   const locationsSaved = await saveCreativeLocations(creative.id, locations);
 
   await db.creative.update({
     where: { id: creative.id },
     data: {
+      ...(changed && { workSamples: samples }),
       headshot,
       pronouns: (formData.get("pronouns") as string) || null,
       location: (locationsSaved ? locations[0] : locations.join(" · ")) || null,

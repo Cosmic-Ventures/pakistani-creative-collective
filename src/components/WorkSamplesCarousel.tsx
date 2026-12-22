@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type WorkSample = {
   title: string;
@@ -41,6 +41,15 @@ function playerFor(link: string): { src: string; direct: boolean } | null {
 /** Only show artwork from the linked project. A missing image leaves a compact text card. */
 function SampleImage({ src }: { src: string }) {
   const [attempt, setAttempt] = useState(0);
+  const image = useRef<HTMLImageElement>(null);
+  // An SSR image may have failed before React attached its event handlers.
+  useEffect(() => {
+    const img = image.current;
+    if (img?.complete && (img.naturalWidth < 100 || img.naturalHeight < 60)) {
+      const frame = requestAnimationFrame(() => setAttempt(attempt + 1));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [attempt]);
   const alternatives = [src];
   if (src.startsWith("https://img.youtube.com/")) {
     alternatives.push(src.replace("img.youtube.com", "i.ytimg.com"));
@@ -48,7 +57,7 @@ function SampleImage({ src }: { src: string }) {
   if (!alternatives[attempt]) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img key={attempt} src={alternatives[attempt]} alt="" referrerPolicy="no-referrer"
+    <img ref={image} key={attempt} src={alternatives[attempt]} alt="" referrerPolicy="no-referrer"
       onError={() => setAttempt(attempt + 1)}
       onLoad={event => {
         if (event.currentTarget.naturalWidth < 100 || event.currentTarget.naturalHeight < 60) {
@@ -110,7 +119,7 @@ export default function WorkSamplesCarousel({ samples }: { samples: WorkSample[]
           if (Math.abs(dx) > Math.max(48, Math.abs(point.clientY - y) * 1.5)) move(dx < 0 ? 1 : -1);
         }}>
         {playing && !expanded ? video : sample.thumbnail && (
-          <SampleImage src={sample.thumbnail} />
+          <SampleImage key={sample.thumbnail} src={sample.thumbnail} />
         )}
         <div className="sample-info">
           <h3 aria-live="polite">{sample.title}</h3>

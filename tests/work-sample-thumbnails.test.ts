@@ -26,3 +26,13 @@ it("supports direct images and YouTube without requests and skips missing links"
   expect(await linkThumbnail(undefined)).toBeUndefined();
   expect(get).not.toHaveBeenCalled();
 });
+
+it.each(["https://example.org/project", "https://vimeo.com/123"])(
+  "keeps the profile usable when the response body breaks for %s", async link => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(
+      new ReadableStream({ start(controller) { controller.error(new Error("interrupted")); } }),
+      { headers: { "content-type": "text/html" } }
+    )));
+    await expect(linkThumbnail(link)).resolves.toBeUndefined();
+  }
+);

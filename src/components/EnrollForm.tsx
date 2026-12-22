@@ -1,5 +1,7 @@
 "use client";
 
+import SampleCover from "./SampleCover";
+
 import { useState, useRef, useEffect, useTransition } from "react";
 import { useActionState } from "react";
 import {
@@ -909,6 +911,8 @@ export default function EnrollForm({
                   Website field above: this lives on a hidden step by the
                   time the applicant reaches Review. */}
               <TextField name={`ws${n}Link`} label="Link" placeholder="https://…" values={values} update={update} />
+              <SampleCover name={`ws${n}Cover`} value={values[`ws${n}Cover`] ?? ""}
+                onChange={src => update(`ws${n}Cover`, src)} />
             </div>
           ))}
         </Section>

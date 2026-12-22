@@ -1,10 +1,12 @@
 "use client";
 
+import SampleCover from "./SampleCover";
+
 import { useState } from "react";
 import { updateCreativeProfile } from "@/lib/admin-actions";
 import LocationPicker from "@/components/LocationPicker";
 
-type WorkSample = { title?: string; medium?: string; year?: string; role?: string; link?: string };
+type WorkSample = { title?: string; medium?: string; year?: string; role?: string; link?: string; cover?: string };
 
 type CreativeForForm = {
   id: string;
@@ -261,6 +263,7 @@ export function AdminProfileEditForm({ creative: c, workSamples, locations }: { 
                     <Field label="Year" name={`ws${n}Year`} defaultValue={ws.year} />
                     <Field label="Role(s)" name={`ws${n}Role`} defaultValue={ws.role} />
                     <Field label="Link" name={`ws${n}Link`} defaultValue={ws.link} />
+                    <SampleCover name={`ws${n}Cover`} initial={ws.cover} />
                   </div>
                 );
               })}

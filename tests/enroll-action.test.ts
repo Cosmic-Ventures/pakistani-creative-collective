@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { dbMock, redirectMock, sendEnrollmentNotificationMock, discardEnrollmentDraftMock, getSessionMock } = vi.hoisted(() => ({
@@ -313,6 +314,9 @@ describe("enrollAction", () => {
         bio: LONG_BIO,
         experienceLevel: "Established Creative (4-7 years / 10+ projects)",
         ws1Title: "Night Bus",
+        ws1Cover: "data:image/jpeg;base64," + (await sharp({
+          create: { width: 300, height: 150, channels: 3, background: "green" },
+        }).jpeg().toBuffer()).toString("base64"),
         ws1Medium: "Short Film",
         ws1RoleSelect: ["Camera Operator", "Director of Photography (DP/Cinematographer)"],
         ws1RoleOther: "Second Unit Lead",
@@ -325,6 +329,7 @@ describe("enrollAction", () => {
           workSamples: [
             expect.objectContaining({
               title: "Night Bus",
+              cover: expect.stringMatching(/^data:image\/jpeg;base64,/),
               role: "Camera Operator, Director of Photography (DP/Cinematographer), Second Unit Lead",
             }),
           ],
