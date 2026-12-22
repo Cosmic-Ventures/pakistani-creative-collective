@@ -29,6 +29,7 @@ function subscriptionEvent(
     currentPeriodEnd = 1893456000,
   } = overrides;
   return {
+    livemode: false,
     type,
     data: {
       object: {
@@ -128,4 +129,11 @@ describe("customer.subscription.deleted", () => {
       data: { role: "UNPAID", subStatus: "canceled" },
     });
   });
+});
+
+it("rejects a verified event from the wrong billing environment", async () => {
+  constructEventMock.mockReturnValue({ ...subscriptionEvent("customer.subscription.created"), livemode: true });
+  const res = await POST(fakeRequest("{}"));
+  expect(res.status).toBe(400);
+  expect(dbMock.user.updateMany).not.toHaveBeenCalled();
 });

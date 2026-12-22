@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { matchesPlan, demoAllowed } from "./billing-policy";
 import { gateEnabled } from "./site-gate";
 import { db } from "./db";
 import { getSession, createSession } from "./session";
@@ -25,23 +26,33 @@ export async function createCheckoutSession(plan: "monthly" | "annual") {
 
   const priceId = plan === "monthly" ? PRICE_MONTHLY : PRICE_ANNUAL;
 
-  let customerId = user.stripeCustomerId ?? undefined;
-  if (!customerId) {
-    const customer = await stripe.customers.create({ email: user.email, name: user.name ?? undefined });
-    customerId = customer.id;
-    await db.user.update({ where: { id: user.id }, data: { stripeCustomerId: customer.id } });
+  let url: string | null;
+  try {
+    if (!priceId || !matchesPlan(await stripe.prices.retrieve(priceId), plan)) {
+      throw new Error("Unexpected membership price");
+    }
+    let customerId = user.stripeCustomerId ?? undefined;
+    if (!customerId) {
+      const customer = await stripe.customers.create({ email: user.email, name: user.name ?? undefined });
+      customerId = customer.id;
+      await db.user.update({ where: { id: user.id }, data: { stripeCustomerId: customer.id } });
+    }
+
+    const checkoutSession = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      customer: customerId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/subscribe/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/subscribe`,
+      metadata: { userId: user.id },
+    });
+
+    url = checkoutSession.url;
+  } catch {
+    console.error("[billing] Checkout unavailable. Check Stripe credentials and plan settings.");
+    return redirect("/subscribe?unavailable=1");
   }
-
-  const checkoutSession = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    customer: customerId,
-    line_items: [{ price: priceId, quantity: 1 }],
-    success_url: `${process.env.NEXT_PUBLIC_APP_URL}/subscribe/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/subscribe`,
-    metadata: { userId: user.id },
-  });
-
-  redirect(checkoutSession.url!);
+  redirect(url || "/subscribe?unavailable=1");
 }
 
 // Used in place of createCheckoutSession when Stripe isn't configured yet (pre-launch / no API keys).
@@ -54,7 +65,7 @@ export async function simulatePayment() {
   // Demo-only. Server Actions are plain POST endpoints, and PricingCard is handed
   // this action even when Stripe is live, so without this check anyone signed in
   // could call it directly and grant themselves a free paid membership.
-  if (isStripeConfigured) return;
+  if (isStripeConfigured || !demoAllowed()) return;
   await db.user.update({
     where: { id: session.userId },
     data: { role: "PAID", subStatus: "active" },
@@ -73,9 +84,15 @@ export async function manageSubscriptionPortal() {
   const user = await db.user.findUnique({ where: { id: session.userId } });
   if (!user?.stripeCustomerId) return;
 
-  const portal = await stripe.billingPortal.sessions.create({
-    customer: user.stripeCustomerId,
-    return_url: `${process.env.NEXT_PUBLIC_APP_URL}/account`,
-  });
-  redirect(portal.url);
+  let url: string;
+  try {
+    const portal = await stripe.billingPortal.sessions.create({
+      customer: user.stripeCustomerId,
+      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/account`,
+    });
+    url = portal.url;
+  } catch {
+    return redirect("/account?billing=unavailable");
+  }
+  redirect(url);
 }

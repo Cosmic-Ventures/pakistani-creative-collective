@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { demoAllowed } from "@/lib/billing-policy";
 import { db } from "@/lib/db";
 import { isStripeConfigured, getDisplayPrices } from "@/lib/stripe";
 import { createCheckoutSession, simulatePayment } from "@/lib/subscribe-actions";
@@ -10,7 +11,8 @@ import AccessComparison from "@/components/AccessComparison";
 
 export const metadata: Metadata = { title: "Subscribe" };
 
-export default async function SubscribePage() {
+export default async function SubscribePage({ searchParams }: { searchParams: Promise<{ unavailable?: string }> }) {
+  const unavailable = (await searchParams).unavailable || (!isStripeConfigured && !demoAllowed());
   const session = await getSession();
   if (!session) redirect("/auth/signup");
   // 09/01 round: "can we make the subscription tab visible for admin login at
@@ -44,16 +46,20 @@ export default async function SubscribePage() {
           </p>
         </div>
 
-        <PricingCard
+        {unavailable ? (
+          <p role="alert" className="text-center text-brand-green">
+            Checkout is temporarily unavailable. Please try again later.
+          </p>
+        ) : <PricingCard
           isStripeConfigured={isStripeConfigured}
           prices={prices}
           monthlyAction={createCheckoutSession.bind(null, "monthly")}
           annualAction={createCheckoutSession.bind(null, "annual")}
           simulateAction={simulatePayment}
           preview={isAdminPreview}
-        />
+        />}
 
-        {!isStripeConfigured && (
+        {!isStripeConfigured && demoAllowed() && (
           <div className="text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-6 max-w-md mx-auto text-center">
             Stripe not configured yet — this is a demo flow. Payment will be simulated.
           </div>
