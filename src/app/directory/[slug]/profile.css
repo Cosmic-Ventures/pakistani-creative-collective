@@ -71,7 +71,7 @@
   .profile-hire dt {color:var(--leaf)}
   .creative-profile :focus-visible {outline:3px solid var(--outline);outline-offset:3px;box-shadow:0 0 0 6px var(--leaf)}
   @media (min-width:850px) {
-    .profile-layout:has(>.profile-stack:nth-child(2):not(:empty)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .profile-layout:has(>:nth-child(2):not(:empty)) {grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (max-width:849px) {
     .profile-stack {display:contents}
@@ -139,15 +139,25 @@
   .profile-roles button {background:var(--pine);color:var(--paper);min-height:38px}
   .profile-hire .profile-roles span {background:transparent;border-color:var(--leaf);color:var(--paper)}
   .profile-hire .profile-roles button {background:var(--leaf);color:var(--pine)}
-  .profile-bio .profile-copy {font-size:16px;line-height:1.65;white-space:pre-line}
-  .profile-copy.short {display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+  .profile-bio .profile-copy {font-size:16px;line-height:1.5}
+  .profile-copy p {margin:0}
+  .profile-copy p + p {margin-top:.5em}
+  .profile-copy.short {max-height:15em;overflow:hidden;mask-image:linear-gradient(black 84%,transparent)}
+  .profile-copy.short:not(:has(+button)) {mask-image:none}
   .bio-toggle {font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:42px;margin-top:6px}
   @media(max-width:660px) {
     .profile-roles span,.profile-roles button {font-size:13px}
-    .profile-copy.short {-webkit-line-clamp:6}
+    .profile-copy.short {max-height:10.5em}
   }
 }
 @media print {
   .creative-profile .portrait img {width:110px}
   .creative-profile .portrait span {display:none}
+}
+
+@media screen {
+  .profile-lock {order:6;border:var(--rim);box-shadow:var(--shadow)}
+  .profile-lock>p:first-of-type {font:400 30px/1.1 var(--font-heading-sans),serif}
+  .profile-lock>p:nth-of-type(2) {color:var(--outline);max-width:38ch;margin:14px auto 18px}
+  .profile-lock a {border:var(--rim);box-shadow:3px 3px var(--outline)}
 }

@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import MemberPhoto from "./MemberPhoto";
 import { MEDIUMS } from "@/lib/enroll-constants";
 
 type Member = {
@@ -39,75 +40,21 @@ function MemberCard({ member, isPaid }: { member: Member; isPaid: boolean }) {
   const name = `${member.firstName} ${member.lastName}`.trim();
   const active = isFeaturedActive(member);
 
+  const details = [
+    active && "Featured", member.pronouns, member.locations?.join(" · ") || member.location,
+    member.experienceLevel, isPaid && member.availability,
+    isPaid && member.mediums?.slice(0, 2).join(", "),
+  ].filter(Boolean);
   return (
-    <Link
-      href={`/directory/${member.slug}`}
-      className={`group block bg-brand-green text-brand-cream border rounded-xl p-5 shadow-lg shadow-black/40 hover:border-brand-mint hover:shadow-xl transition-all ${
-        active ? "border-brand-mint" : "border-white/70"
-      }`}
-    >
-      <div className="flex items-start justify-between gap-3 mb-3">
-        {member.headshot ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={member.headshot}
-            alt={name}
-            className="w-12 h-12 rounded-full object-cover border border-brand-cream/20 shrink-0"
-          />
-        ) : (
-          <div className="w-12 h-12 rounded-full bg-brand-mint/30 border border-brand-mint flex items-center justify-center text-brand-cream font-semibold text-sm shrink-0">
-            {initials}
-          </div>
-        )}
-        <div className="flex flex-col items-end gap-1">
-          {active && (
-            <span className="text-xs bg-brand-mint text-brand-green px-2 py-0.5 rounded-full">
-              Featured
-            </span>
-          )}
-          {isPaid && member.availability && (
-            <span className="text-xs text-brand-cream/60">{member.availability}</span>
-          )}
+    <Link className="person" href={`/directory/${member.slug}`}>
+      <div className="portrait-frame">
+        <MemberPhoto src={member.headshot} name="" initials={initials} lazy className="aspect-square w-full object-cover text-3xl" />
+        <div className="member-info">
+          {details.map((detail, index) => <p key={index}>{detail}</p>)}
+          {!isPaid && <p className="line-clamp-2">{member.bio}</p>}
         </div>
       </div>
-
-      <h3 className="font-semibold text-brand-cream leading-tight">
-        {name}
-        {member.pronouns && (
-          <span className="ml-2 text-xs text-brand-cream/60 font-normal">({member.pronouns})</span>
-        )}
-      </h3>
-
-      {/* Same three-tag scheme as the profile page: where (yellow), level (cream), jobs (mint). */}
-      <div className="flex flex-col items-start gap-1.5 mt-2">
-        {(member.locations?.length ? member.locations : member.location ? [member.location] : []).map((place) => (
-          <span key={place} className="text-xs bg-[#FFE08A] text-brand-green px-2 py-0.5 rounded-full">{place}</span>
-        ))}
-        {member.experienceLevel && (
-          <span className="text-xs bg-brand-cream text-brand-green px-2 py-0.5 rounded-full">
-            {member.experienceLevel}
-          </span>
-        )}
-      </div>
-
-      {member.roles.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-1.5">
-          {member.roles.slice(0, 3).map((r) => (
-            <span key={r} className="text-xs bg-brand-mint text-brand-green px-2 py-0.5 rounded-full">
-              {r}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {isPaid && member.mediums && member.mediums.length > 0 && (
-        <p className="text-xs text-brand-cream/60 mt-1.5">{member.mediums.slice(0, 2).join(", ")}</p>
-      )}
-
-      {!isPaid && (
-        <p className="text-sm text-brand-cream/80 mt-2 line-clamp-2">{member.bio}</p>
-      )}
-
+      <div><strong>{name}</strong><span>{member.roles.slice(0, 3).join(" · ")}</span></div>
     </Link>
   );
 }
@@ -258,7 +205,7 @@ export default function DirectoryClient({
       {/* Role, medium, and location: available to everyone (10/02 round).
           Name/keyword search, experience level, and work-for-hire availability
           are member-only filters. */}
-      <div className="flex flex-col sm:flex-row flex-wrap gap-3 mb-6">
+      <div className="pickers flex flex-wrap gap-3 mb-6">
         {isPaid && (
           <input
             type="search"
@@ -306,7 +253,7 @@ export default function DirectoryClient({
       {filtered.length === 0 ? (
         <div className="text-center py-20 text-brand-cream/70">No members match your search.</div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="portraits">
           {pageMembers.map((m) => (
             <MemberCard key={m.id} member={m} isPaid={isPaid} />
           ))}

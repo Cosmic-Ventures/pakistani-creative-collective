@@ -1,8 +1,9 @@
+import { Artwork } from "./Artwork";
 import Link from "next/link";
-import Image from "next/image";
+import Logo from "@/components/Logo";
 import ApplicationPreview from "@/components/ApplicationPreview";
 import Reveal from "@/components/Reveal";
-import StackedSection from "@/components/StackedSection";
+
 import AccessComparison from "@/components/AccessComparison";
 import { EXPERIENCE_TIERS } from "@/lib/experience-levels";
 import { gateEnabled } from "@/lib/site-gate";
@@ -56,51 +57,20 @@ export default async function Home() {
   const prices = await getDisplayPrices();
 
   return (
-    <div className="bg-brand-green">
-      {/* Every section is a layer: it pins while visible and the next one slides up
-          over it (stacked scroll, 10/22 round). */}
-      <StackedSection layer={0} className="overflow-hidden text-brand-cream">
-        {/* Same textured green as every profile page. */}
-        <Image
-          src="/brand/hero-bg.png"
-          alt=""
-          fill
-          priority
-          className="object-cover opacity-70 pointer-events-none select-none"
-        />
-        {/* 4x4 logo on the left, a thin white line, then the message on the right. */}
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 grid md:grid-cols-2 items-stretch">
-          {/* Equal gap either side of the divider (md:px-12 on both columns). The logo
-              file has wide transparent margins, so it is cropped to the lettering
-              (x 120–960, y 250–850 of 1080) — otherwise the lettering would sit much
-              further from the line than the headline does. */}
-          <div className="flex items-center justify-center md:justify-end pb-10 md:pb-0 md:pr-12">
-            <div
-              className="relative w-full max-w-[22rem] md:max-w-[30rem] overflow-hidden"
-              style={{ aspectRatio: "840 / 600" }}
-              role="img"
-              aria-label="Pakistani Creative Collective — created by Aneesa Talks"
-            >
-              <Image
-                src="/brand/logo-square-white.png"
-                alt=""
-                width={1080}
-                height={1080}
-                priority
-                className="absolute max-w-none h-auto"
-                style={{ width: "128.57%", left: "-14.29%", top: "-41.67%" }}
-              />
-            </div>
-          </div>
-          <div className="flex flex-col justify-center border-t border-brand-cream pt-10 md:border-t-0 md:border-l md:pt-0 md:pl-12">
+    <div className="bg-brand-green home">
+      <section className="overflow-hidden text-brand-cream">
+        <div className="mast">
+          <div className="wings"><Artwork id={209} /><Artwork id={134} /></div>
+          <div className="intro">
+            <Logo variant="square" className="hero-mark" />
             <h1 className="font-heading font-bold text-4xl sm:text-5xl leading-[1.05]">
-              Built for Pakistani creatives to be discovered.
+              Built for Pakistani <span>creatives</span> to be discovered.
             </h1>
             <p className="mt-6 text-lg text-brand-cream/80 max-w-lg leading-relaxed">
               A curated database of Pakistani talent in film, music, and media —
               searchable, vetted, and built for sustainable global collaboration.
             </p>
-            <div className="mt-8 flex flex-wrap gap-4">
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
               {HOMEPAGE_CTAS.browseDirectory && (
                 <Link
                   href="/directory"
@@ -122,10 +92,11 @@ export default async function Home() {
               )}
             </div>
           </div>
+          <div className="wings"><Artwork id={150} /><Artwork id={102} /></div>
         </div>
-      </StackedSection>
+      </section>
 
-      <StackedSection layer={1} className="border-t border-brand-cream">
+      <section className="border-t border-brand-cream">
       <Reveal>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
         <h2 className="font-heading font-bold text-2xl text-brand-cream mb-10">How it works</h2>
@@ -146,9 +117,12 @@ export default async function Home() {
         </div>
       </div>
       </Reveal>
-      </StackedSection>
+      </section>
 
-      <StackedSection layer={2} className="border-t border-brand-cream">
+      <div className="ribbon">
+        {([159, 106, 130, 204, 210, 274] as const).map(id => <Artwork key={id} id={id} />)}
+      </div>
+      <section className="border-t border-brand-cream">
       <div className="bg-brand-mint/15">
       <Reveal>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
@@ -184,9 +158,9 @@ export default async function Home() {
         </div>
       </Reveal>
       </div>
-      </StackedSection>
+      </section>
 
-      <StackedSection layer={3} className="border-t border-brand-cream">
+      <section className="border-t border-brand-cream">
       <Reveal>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
         <h2 className="font-heading font-bold text-2xl text-brand-cream mb-2">The Work For Hire Card</h2>
@@ -237,9 +211,9 @@ export default async function Home() {
         </div>
       </div>
       </Reveal>
-      </StackedSection>
+      </section>
 
-      <StackedSection layer={4} className="border-t border-brand-cream">
+      <section className="border-t border-brand-cream">
       <Reveal>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
         <h2 className="font-heading font-bold text-2xl text-brand-cream mb-2">Free vs. Member Access</h2>
@@ -252,10 +226,10 @@ export default async function Home() {
         <AccessComparison />
       </div>
       </Reveal>
-      </StackedSection>
+      </section>
 
       {HOMEPAGE_CTAS.submitRequest && (
-        <StackedSection layer={5} className="border-t border-brand-cream">
+        <section className="border-t border-brand-cream">
         <Reveal>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
           <div className="bg-white text-black rounded-2xl p-8 sm:p-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
@@ -276,7 +250,7 @@ export default async function Home() {
           </div>
       </div>
       </Reveal>
-        </StackedSection>
+        </section>
       )}
     </div>
   );

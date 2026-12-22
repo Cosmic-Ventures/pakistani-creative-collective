@@ -192,7 +192,7 @@ function CheckboxGrid({
   name: string; options: readonly string[]; selected: string[]; onToggle: (value: string) => void; columns?: string; dark?: boolean;
 }) {
   return (
-    <div className={`grid grid-cols-2 ${columns} gap-2`}>
+    <div className={`check-options grid grid-cols-2 ${columns} gap-2`}>
       {options.map((opt) => (
         <label key={opt} className={`flex items-center gap-2 text-sm cursor-pointer ${dark ? "text-brand-cream/90" : "text-black/80"}`}>
           <input
@@ -223,7 +223,7 @@ function toggleValue(arr: string[], value: string): string[] {
  */
 function TierReference() {
   return (
-    <div className="mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <div className="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
       {EXPERIENCE_TIERS.map(({ name, years, projects, criteriaNote, criteria }) => (
         <div key={name} className="bg-brand-green/5 border border-brand-green/10 rounded-lg p-3 flex flex-col">
           <p className="font-semibold text-xs text-black">{name}</p>
@@ -408,7 +408,7 @@ function AvailabilityRanges({
     >
       <div className="space-y-2">
         {ranges.map((r, i) => (
-          <div key={i} className="flex items-center gap-2">
+          <div key={i} className="date-pair flex items-center gap-2">
             <input
               type="date"
               min={today}
@@ -704,7 +704,7 @@ export default function EnrollForm({
     // constraint validation adds nothing here except this landmine — for
     // whichever field happens to carry one next. Disable it for the form,
     // not field by field.
-    <form action={formAction} noValidate className="bg-white rounded-3xl p-6 sm:p-10">
+    <form action={formAction} noValidate className="application-form bg-white rounded-3xl p-6 sm:p-10">
       {lastError && (
         <div
           id="enroll-server-error"
@@ -1101,7 +1101,7 @@ export default function EnrollForm({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-10 pt-6 border-t border-black/10">
+      <div className="step-actions flex flex-wrap items-center justify-between gap-3 mt-10 pt-6 border-t border-black/10">
         <button
           type="button"
           onClick={() => setStep((s) => Math.max(0, s - 1))}

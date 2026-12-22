@@ -38,6 +38,27 @@ function playerFor(link: string): { src: string; direct: boolean } | null {
   } catch { return null; }
 }
 
+/** Only show artwork from the linked project. A missing image leaves a compact text card. */
+function SampleImage({ src }: { src: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const alternatives = [src];
+  if (src.startsWith("https://img.youtube.com/")) {
+    alternatives.push(src.replace("img.youtube.com", "i.ytimg.com"));
+  }
+  if (!alternatives[attempt]) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img key={attempt} src={alternatives[attempt]} alt="" referrerPolicy="no-referrer"
+      onError={() => setAttempt(attempt + 1)}
+      onLoad={event => {
+        if (event.currentTarget.naturalWidth < 100 || event.currentTarget.naturalHeight < 60) {
+          setAttempt(attempt + 1);
+        }
+      }}
+    />
+  );
+}
+
 export default function WorkSamplesCarousel({ samples }: { samples: WorkSample[] }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -89,9 +110,7 @@ export default function WorkSamplesCarousel({ samples }: { samples: WorkSample[]
           if (Math.abs(dx) > Math.max(48, Math.abs(point.clientY - y) * 1.5)) move(dx < 0 ? 1 : -1);
         }}>
         {playing && !expanded ? video : sample.thumbnail && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={sample.thumbnail} alt="" onError={e => { e.currentTarget.hidden = true; }}
-            ref={img => { if (img?.complete && !img.naturalWidth) img.hidden = true; }} />
+          <SampleImage src={sample.thumbnail} />
         )}
         <div className="sample-info">
           <h3 aria-live="polite">{sample.title}</h3>

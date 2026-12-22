@@ -25,7 +25,7 @@ export default function Reveal({ children, className = "" }: { children: React.R
           io.disconnect();
         }
       },
-      { threshold: 0.08 }
+      { threshold: 0, rootMargin: "0px 0px -24px" }
     );
     io.observe(el);
     return () => io.disconnect();

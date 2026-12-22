@@ -266,25 +266,24 @@ export default async function MemberPage({
               )}
             </div>
           )}
+          {/* Locked CTA for non-paid viewers */}
+          {!showFull && (
+            <div className="profile-lock bg-brand-cream rounded-3xl p-7 text-center print:hidden">
+              <div className="text-2xl mb-2">🔒</div>
+              <p className="text-brand-green font-semibold mb-1">Full profile locked</p>
+              <p className="text-brand-brown/60 text-sm mb-4">
+                Subscribe to see education, languages, work samples, all social links, and to submit
+                contact requests.
+              </p>
+              <Link
+                href="/subscribe"
+                className="inline-block bg-brand-green hover:bg-brand-green/90 text-brand-cream font-semibold px-6 py-2.5 rounded-full transition-colors text-sm"
+              >
+                Subscribe — from {prices.monthly}/month
+              </Link>
+            </div>
+          )}
         </div>
-
-        {/* Locked CTA for non-paid viewers */}
-        {!showFull && (
-          <div className="mt-6 bg-brand-cream/95 rounded-3xl p-7 text-center max-w-xl print:hidden">
-            <div className="text-2xl mb-2">🔒</div>
-            <p className="text-brand-green font-semibold mb-1">Full profile locked</p>
-            <p className="text-brand-brown/60 text-sm mb-4">
-              Subscribe to see education, languages, work samples, all social links, and to submit
-              contact requests.
-            </p>
-            <Link
-              href="/subscribe"
-              className="inline-block bg-brand-green hover:bg-brand-green/90 text-brand-cream font-semibold px-6 py-2.5 rounded-full transition-colors text-sm"
-            >
-              Subscribe — from {prices.monthly}/month
-            </Link>
-          </div>
-        )}
       </div>
     </div>
   );
