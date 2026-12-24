@@ -84,3 +84,37 @@ export async function updateOwnProfile(
   revalidatePath(`/directory/${creative.slug}`);
   return { success: true };
 }
+
+export async function saveProfileTags(
+  _previous: UpdateProfileResult | null,
+  form: FormData
+): Promise<UpdateProfileResult> {
+  const session = await getSession();
+  if (!session) return { error: "Sign in again to save your tags." };
+
+  const roles: string[] = [];
+  const seen = new Set<string>();
+  for (const value of form.getAll("roles")) {
+    if (typeof value !== "string" || !value.trim() || value.trim().length > 100 || /[,\r\n]/.test(value)) {
+      return { error: "Use one role per tag, up to 100 characters, without commas." };
+    }
+    const role = value.trim();
+    const key = role.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      roles.push(role);
+    }
+  }
+  if (!roles.length) return { error: "Keep at least one role tag." };
+
+  // userId is unique. Check ownership and approval in the write itself.
+  const { count } = await db.creative.updateMany({
+    where: { userId: session.userId, status: "APPROVED" },
+    data: { roles },
+  });
+  if (!count) return { error: "You need an approved profile linked to this account." };
+
+  revalidatePath("/account");
+  revalidatePath("/directory", "layout");
+  return { success: true };
+}

@@ -8,6 +8,7 @@ import { manageSubscriptionPortal, createCheckoutSession, simulatePayment } from
 import { getDisplayPrices, isStripeConfigured } from "@/lib/stripe";
 import { toggleProfileBookmark, togglePostBookmark } from "@/lib/bookmark-actions";
 import { ProfileEditForm } from "@/components/ProfileEditForm";
+import ProfileTags from "@/components/ProfileTags";
 import SupportForm from "@/components/SupportForm";
 import { PricingCard } from "@/components/PricingCard";
 import { getCreativeLocationMap } from "@/lib/creative-locations";
@@ -228,7 +229,10 @@ export default async function AccountPage({
               editing is available once it&apos;s approved.
             </p>
           ) : (
-            <ProfileEditForm creative={myCreative} locations={myLocations} />
+            <>
+              <ProfileTags initial={myCreative.roles} />
+              <ProfileEditForm creative={myCreative} locations={myLocations} />
+            </>
           )}
         </div>
       )}
