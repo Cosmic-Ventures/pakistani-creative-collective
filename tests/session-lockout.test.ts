@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 
 const { dbMock, cookiesMock, jwtVerifyMock } = vi.hoisted(() => ({
-  dbMock: { user: { findUnique: vi.fn() } },
+  dbMock: { adminFactor: { updateMany: vi.fn() }, user: { findUnique: vi.fn() } },
   cookiesMock: vi.fn(),
   jwtVerifyMock: vi.fn(),
 }));
@@ -12,12 +12,14 @@ vi.mock("jose", () => ({ jwtVerify: jwtVerifyMock, SignJWT: class {} }));
 vi.mock("react", () => ({ cache: (fn: unknown) => fn }));
 
 import { TRIAL_STARTS_AT } from "@/lib/trial-access";
+import { passwordStamp } from "@/lib/security";
 import { getSession } from "@/lib/session";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("SESSION_SECRET", "session-test-only");
   cookiesMock.mockResolvedValue({ get: () => ({ value: "a.valid.jwt" }) });
-  jwtVerifyMock.mockResolvedValue({ payload: { userId: "u1", email: "a@b.co", role: "ADMIN" } });
+  jwtVerifyMock.mockResolvedValue({ payload: { stamp: passwordStamp("old"), userId: "u1", email: "a@b.co", role: "ADMIN" } });
 });
 
 // The lockout: a cookie whose signature verifies but whose account is gone (or
@@ -54,7 +56,7 @@ describe("getSession with a valid token but no usable account", () => {
   });
 
   it("still resolves a healthy session, taking the role from the database", async () => {
-    dbMock.user.findUnique.mockResolvedValue({ role: "PAID", name: "Real Name" });
+    dbMock.user.findUnique.mockResolvedValue({ email: "a@b.co", passwordHash: "old", role: "PAID", name: "Real Name" });
     await expect(getSession()).resolves.toEqual(
       expect.objectContaining({ userId: "u1", role: "PAID", name: "Real Name" })
     );
@@ -77,7 +79,7 @@ describe("private preview access", () => {
   it("only grants subscriber access to an approved linked account while the preview is active", async () => {
     vi.stubEnv("PUBLIC_LAUNCH", "false");
     vi.useFakeTimers();
-    const approved = { role: "UNPAID", creative: { status: "APPROVED" } };
+    const approved = { email: "a@b.co", passwordHash: "old", role: "UNPAID", creative: { status: "APPROVED" } };
     dbMock.user.findUnique.mockResolvedValue(approved);
     vi.setSystemTime(TRIAL_STARTS_AT.getTime() - 1);
     expect(await getSession()).toMatchObject({ role: "UNPAID" });
@@ -93,4 +95,19 @@ describe("private preview access", () => {
     vi.stubEnv("PUBLIC_LAUNCH", "true");
     expect(await getSession()).toMatchObject({ role: "UNPAID" });
   });
+});
+
+it("requires a new session after a password reset", async () => {
+  dbMock.user.findUnique.mockResolvedValue({ email: "a@b.co", role: "PAID", passwordHash: "changed" });
+  expect(await getSession()).toBeNull();
+});
+
+it("requires a verified, active admin session", async () => {
+  dbMock.user.findUnique.mockResolvedValue({ email: "a@b.co", role: "ADMIN", passwordHash: "old" });
+  expect(await getSession()).toBeNull();
+  jwtVerifyMock.mockResolvedValue({ payload: { userId: "u1", role: "ADMIN", email: "a@b.co",
+    stamp: passwordStamp("old"), sessionId: "verified" } });
+  dbMock.adminFactor.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+  expect(await getSession()).toBeNull();
+  expect(await getSession()).toMatchObject({ role: "ADMIN" });
 });
