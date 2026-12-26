@@ -1,5 +1,6 @@
 "use server";
 
+import { recordActivity } from "./member-activity";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
@@ -159,6 +160,7 @@ export async function loginAction(
   }
 
   await createSession({ userId: user.id, email: user.email, role: user.role, name: user.name });
+  await recordActivity(user.id, user.role, "logins");
   refreshLayout();
   redirect(safeRedirectPath(formData.get("next"), "/directory"));
 }

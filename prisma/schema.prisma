@@ -520,3 +520,14 @@ model Bookmark {
   @@unique([userId, creativeId])
   @@unique([userId, postId])
 }
+
+/// Daily counters with a pseudonymous account key. No URLs or viewed profile IDs.
+model MemberActivity {
+  day       DateTime @db.Date
+  member    String
+  logins    Int @default(0)
+  directory Int @default(0)
+  profiles  Int @default(0)
+
+  @@id([day, member])
+}

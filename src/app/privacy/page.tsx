@@ -38,6 +38,12 @@ export default function PrivacyPage() {
               and any contact requests you send or receive.
             </>,
             <>
+              <strong>Member activity</strong> — we count successful sign-ins, directory visits and
+              profile views to understand how members use PCC. Daily counts use a coded account
+              identifier and exclude the profiles visited. We remove counts older than the last
+              30 calendar days when new activity is recorded.
+            </>,
+            <>
               <strong>Technical information</strong> — a single sign-in cookie that keeps you logged
               in, plus standard server logs kept by our hosting provider.
             </>,

@@ -1,3 +1,4 @@
+import { MemberView } from "@/components/MemberView";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -58,6 +59,7 @@ export default async function DirectoryPage() {
     // 10/22 round: same textured green as the profile pages, with white and grey
     // text on top. Cards carry a white outline and drop shadow so they stand off it.
     <div className="relative bg-brand-green members">
+      {session && session.role !== "ADMIN" && <MemberView view="directory" />}
       <Image
         src="/brand/hero-bg.png"
         alt=""

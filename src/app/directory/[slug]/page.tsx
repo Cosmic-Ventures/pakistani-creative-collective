@@ -1,3 +1,4 @@
+import { MemberView } from "@/components/MemberView";
 import { Biography, Roles } from "./ProfileText";
 import Portrait from "./Portrait";
 import "./profile.css";
@@ -117,6 +118,7 @@ export default async function MemberPage({
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] bg-brand-green print-area creative-profile">
+      {session && session.role !== "ADMIN" && <MemberView key={slug} view="profiles" />}
       <Image
         src="/brand/hero-bg.png"
         alt=""
