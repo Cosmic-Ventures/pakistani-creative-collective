@@ -520,3 +520,21 @@ model Bookmark {
   @@unique([userId, creativeId])
   @@unique([userId, postId])
 }
+
+model AdminFactor {
+  userId String @id
+  encryptedSeed String
+  lastStep Int
+  sessionId String?
+  activeAt DateTime @default(now())
+}
+
+model SecurityEvent {
+  id String @id @default(cuid())
+  actor String
+  operation String
+  target String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

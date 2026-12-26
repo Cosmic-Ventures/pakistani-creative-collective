@@ -47,7 +47,7 @@ export async function saveEmailTemplate(
   _prev: TemplateActionResult | null,
   formData: FormData
 ): Promise<TemplateActionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("saveEmailTemplate");
   const key = String(formData.get("key") ?? "");
   const content = readContent(formData);
 
@@ -76,7 +76,7 @@ export async function saveEmailTemplate(
  * up any wording we fix in a later release.
  */
 export async function resetEmailTemplate(key: string): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("resetEmailTemplate", key);
   try {
     await db.emailTemplate.deleteMany({ where: { key } });
   } catch (error) {
@@ -94,7 +94,7 @@ export async function resetEmailTemplate(key: string): Promise<void> {
  * inbox (dark mode, blocked images, the subject line beside it).
  */
 export async function sendTestEmail(key: string): Promise<TemplateActionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("sendTestEmail", key);
   const def = getTemplateDef(key);
   if (!def) return { error: "That email template doesn't exist." };
 

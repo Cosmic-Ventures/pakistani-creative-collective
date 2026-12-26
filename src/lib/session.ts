@@ -1,3 +1,5 @@
+import { passwordStamp, logSecurity } from "./security";
+import { isMissingSchemaError } from "./db-availability";
 import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
@@ -32,6 +34,8 @@ function sessionKey(): Uint8Array {
 }
 
 type SessionPayload = {
+  stamp: string;
+  sessionId?: string;
   userId: string;
   email: string;
   role: UserRole;
@@ -45,7 +49,7 @@ export async function createSession(payload: SessionPayload) {
   const token = await new SignJWT(payload as Record<string, unknown>)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("30d")
+    .setExpirationTime(payload.role === "ADMIN" ? "12h" : "30d")
     .sign(sessionKey());
 
   const cookieStore = await cookies();
@@ -53,7 +57,7 @@ export async function createSession(payload: SessionPayload) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: payload.role === "ADMIN" ? 43200 : 2592000,
     path: "/",
   });
 }
@@ -86,7 +90,7 @@ export async function resolveSessionUser(jwt: SessionPayload): Promise<SessionPa
   try {
     const user = await db.user.findUnique({
       where: { id: jwt.userId },
-      select: { role: true, name: true, creative: { select: { status: true } } },
+      select: { role: true, name: true, email: true, passwordHash: true, creative: { select: { status: true } } },
     });
     if (!user) {
       // Valid cookie, no account: deleted user, or a token minted against a
@@ -96,9 +100,20 @@ export async function resolveSessionUser(jwt: SessionPayload): Promise<SessionPa
       console.error(`[session] valid token for a user that no longer exists: ${jwt.userId}`);
       return null;
     }
+    if (jwt.email !== user.email || jwt.stamp !== passwordStamp(user.passwordHash)) return null;
+    if (user.role === "ADMIN") {
+      if (jwt.role !== "ADMIN" || !jwt.sessionId) return null;
+      const valid = await db.adminFactor.updateMany({
+        where: { userId: jwt.userId, sessionId: jwt.sessionId, activeAt: { gt: new Date(Date.now() - 1800000) } },
+        data: { activeAt: new Date() },
+      });
+      if (!valid.count) return null;
+    }
     const previewMember = user.creative?.status === "APPROVED" && trialActive();
     const trial = previewMember && user.role === "UNPAID";
     return {
+      stamp: jwt.stamp,
+      sessionId: jwt.sessionId,
       userId: jwt.userId,
       email: jwt.email,
       role: trial ? "PAID" : user.role,
@@ -107,6 +122,7 @@ export async function resolveSessionUser(jwt: SessionPayload): Promise<SessionPa
       ...(trial ? { trial: true } : {}),
     };
   } catch (error) {
+    if (isMissingSchemaError(error)) return null;
     // Previously this shared a bare `catch { return null }` with the signature
     // check, so a database problem was indistinguishable from being logged out —
     // it signed everyone out silently and produced no 5xx, meaning it left no
@@ -124,11 +140,12 @@ export async function resolveSessionUser(jwt: SessionPayload): Promise<SessionPa
  * being rendered on a protected route is not by itself protection — and the
  * routing guard in `proxy.ts` only controls which pages are reachable.
  */
-export async function requireAdmin(): Promise<SessionPayload> {
+export async function requireAdmin(operation?: string, target?: string): Promise<SessionPayload> {
   const session = await getSession();
   if (!session || session.role !== "ADMIN") {
     throw new Error("Not authorized.");
   }
+  if (operation) await logSecurity(session.userId, operation, target);
   return session;
 }
 
@@ -143,5 +160,11 @@ export async function requireMember(): Promise<SessionPayload> {
 
 export async function deleteSession() {
   const cookieStore = await cookies();
+  const identity = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
   cookieStore.delete(SESSION_COOKIE);
+  if (identity?.sessionId) {
+    await db.adminFactor.updateMany({
+      where: { userId: identity.userId, sessionId: identity.sessionId }, data: { sessionId: null },
+    }).catch(error => { if (!isMissingSchemaError(error)) throw error; });
+  }
 }
