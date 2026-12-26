@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type Stripe from "stripe";
+import { demoAllowed, verifiedSubscription } from "@/lib/billing-policy";
 import { stripe, isStripeConfigured } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Subscribed!" };
+export const metadata: Metadata = { title: "Subscription status" };
 
 export default async function SubscribeSuccessPage({
   searchParams,
@@ -19,34 +19,43 @@ export default async function SubscribeSuccessPage({
   const session = await getSession();
   if (!session) redirect("/auth/signin");
 
-  // Verify the checkout session and update user role (skipped for the mocked dev-mode flow)
-  if (session_id && isStripeConfigured) {
+  const demo = demoAllowed() && !isStripeConfigured && mock === "1" && session.role === "PAID";
+  let confirmed = demo;
+  if (session_id && isStripeConfigured && session.role !== "ADMIN") {
     try {
-      const checkoutSession = await stripe.checkout.sessions.retrieve(session_id, {
-        expand: ["subscription"],
+      const checkout = await stripe.checkout.sessions.retrieve(session_id, { expand: ["subscription"] });
+      const user = await db.user.findUnique({
+        where: { id: session.userId }, select: { stripeCustomerId: true },
       });
-
-      if (checkoutSession.payment_status === "paid") {
-        const sub = checkoutSession.subscription as unknown as Stripe.Subscription;
-        // current_period_end lives per-item, not on the subscription — same
-        // as the webhook handler (this app only creates single-item subs).
-        const currentPeriodEnd = sub.items.data[0]?.current_period_end;
-        await db.user.update({
-          where: { id: session.userId },
+      const sub = verifiedSubscription(checkout, session.userId, user?.stripeCustomerId ?? null);
+      if (sub && user) {
+        const end = sub.items.data[0]?.current_period_end;
+        const result = await db.user.updateMany({
+          where: { id: session.userId, stripeCustomerId: user.stripeCustomerId, role: { not: "ADMIN" } },
           data: {
-            role: "PAID",
-            stripeSubId: sub.id,
-            subStatus: sub.status,
-            subCurrentPeriodEnd: currentPeriodEnd ? new Date(currentPeriodEnd * 1000) : null,
+            role: "PAID", stripeSubId: sub.id, subStatus: sub.status,
+            subCurrentPeriodEnd: end ? new Date(end * 1000) : null,
           },
         });
-        // No cookie re-issue needed (and none is possible during render):
-        // getSession() reads role from the DB, so the upgrade is visible
-        // to the nav and gated pages immediately.
+        confirmed = result.count === 1;
       }
     } catch {
-      // If verification fails, still show success (webhook will handle the rest)
+      console.error("[billing] Could not verify subscription");
     }
+  }
+
+  if (!confirmed) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center px-4">
+        <div className="max-w-md text-center">
+          <h1 className="font-heading text-2xl text-brand-green mb-3">Subscription not confirmed</h1>
+          <p role="status" className="text-brand-brown mb-6">
+            We couldn’t confirm your payment. If you’ve already paid, check your account before trying again.
+          </p>
+          <Link href="/account" className="text-brand-green underline">Check my account</Link>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -59,7 +68,7 @@ export default async function SubscribeSuccessPage({
         <p className="text-brand-brown/70 mb-6 leading-relaxed">
           Welcome to the full Pakistani Creative Collective. You now have access to all profiles, search & filter, and contact requests.
         </p>
-        {mock && (
+        {demo && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-6 inline-block">
             Demo mode — payment was simulated. No real charge was made; connect Stripe to accept real payments.
           </p>

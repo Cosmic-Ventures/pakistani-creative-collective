@@ -7,6 +7,7 @@ const { dbMock, redirectMock, getSessionMock, createSessionMock, stripeMock, rev
   getSessionMock: vi.fn(),
   createSessionMock: vi.fn(),
   stripeMock: {
+    prices: { retrieve: vi.fn(async (id: string) => ({ active: true, currency: "usd", billing_scheme: "per_unit", unit_amount: id === "price_monthly" ? 699 : 7000, recurring: { interval: id === "price_monthly" ? "month" : "year", interval_count: 1, usage_type: "licensed" } })) },
     customers: { create: vi.fn() },
     checkout: { sessions: { create: vi.fn() } },
     billingPortal: { sessions: { create: vi.fn() } },
@@ -137,4 +138,25 @@ describe("manageSubscriptionPortal", () => {
     );
     expect(redirectMock).toHaveBeenCalledWith("https://billing.stripe.com/portal");
   });
+});
+
+it("stops before customer creation when Stripe still has the old monthly price", async () => {
+  getSessionMock.mockResolvedValue({ userId: "user-1" });
+  dbMock.user.findUnique.mockResolvedValue({ id: "user-1" });
+  stripeMock.prices.retrieve.mockResolvedValueOnce({
+    active: true, currency: "usd", billing_scheme: "per_unit", unit_amount: 799,
+    recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+  });
+  await createCheckoutSession("monthly");
+  expect(redirectMock).toHaveBeenCalledWith("/subscribe?unavailable=1");
+  expect(stripeMock.customers.create).not.toHaveBeenCalled();
+  expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+});
+
+it("returns to the dashboard if the billing portal is unavailable", async () => {
+  getSessionMock.mockResolvedValue({ userId: "user-1" });
+  dbMock.user.findUnique.mockResolvedValue({ stripeCustomerId: "cus_existing" });
+  stripeMock.billingPortal.sessions.create.mockRejectedValueOnce(new Error("offline"));
+  await manageSubscriptionPortal();
+  expect(redirectMock).toHaveBeenCalledWith("/account?billing=unavailable");
 });

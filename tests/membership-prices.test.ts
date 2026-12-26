@@ -24,8 +24,8 @@ it("advertises launch rates while preview is active even when Stripe still has o
   vi.stubEnv("PUBLIC_LAUNCH", "true");
   retrieve.mockResolvedValueOnce({ unit_amount: 899, currency: "usd" })
     .mockResolvedValueOnce({ unit_amount: 9000, currency: "usd" });
-  expect(await getDisplayPrices()).toMatchObject({ monthly: "$8.99", annual: "$90" });
-  expect(retrieve.mock.calls).toEqual([["monthly"], ["annual"]]);
+  expect(await getDisplayPrices()).toMatchObject({ monthly: "$6.99", annual: "$70" });
+  expect(retrieve).not.toHaveBeenCalled();
 });
 
 it("uses the planned rates when Stripe is unavailable", async () => {
@@ -33,4 +33,12 @@ it("uses the planned rates when Stripe is unavailable", async () => {
   vi.stubEnv("STRIPE_SECRET_KEY", "");
   const { getDisplayPrices } = await import("@/lib/stripe");
   expect(await getDisplayPrices()).toMatchObject({ monthly: "$6.99", annual: "$70" });
+});
+
+it("never opens the shared test account from production", async () => {
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("PCC_LOCAL_STRIPE", "false");
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_example");
+  const { getStripe } = await import("@/lib/stripe");
+  expect(() => getStripe()).toThrow();
 });

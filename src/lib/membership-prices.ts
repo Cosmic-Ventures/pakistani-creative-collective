@@ -1,3 +1,5 @@
+import { plans } from "./billing-policy";
+
 export type DisplayPrices = {
   monthly: string;
   annual: string;
@@ -5,9 +7,9 @@ export type DisplayPrices = {
   annualSavingPercent: number | null;
 };
 
-/** USD prices for previews and when a Stripe lookup is unavailable. */
+/** Advertised USD prices must agree with checkout validation. */
 export const FALLBACK_PRICES: DisplayPrices = {
-  monthly: "$6.99",
-  annual: "$70",
-  annualSavingPercent: 17,
+  monthly: `$${plans.monthly.cents / 100}`,
+  annual: `$${plans.annual.cents / 100}`,
+  annualSavingPercent: Math.round(100 * (1 - plans.annual.cents / (12 * plans.monthly.cents))),
 };

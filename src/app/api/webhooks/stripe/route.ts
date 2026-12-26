@@ -1,3 +1,4 @@
+import { productionBilling } from "@/lib/billing-policy";
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
@@ -10,8 +11,12 @@ export async function POST(req: NextRequest) {
   let event: Stripe.Event;
   try {
     event = stripe.webhooks.constructEvent(body, sig!, process.env.STRIPE_WEBHOOK_SECRET!);
-  } catch (err) {
+  } catch {
     return NextResponse.json({ error: "Webhook signature verification failed" }, { status: 400 });
+  }
+
+  if (event.livemode !== productionBilling()) {
+    return NextResponse.json({ error: "Wrong billing environment" }, { status: 400 });
   }
 
   switch (event.type) {

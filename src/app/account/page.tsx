@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { logoutAction } from "@/lib/auth-actions";
 import { manageSubscriptionPortal, createCheckoutSession, simulatePayment } from "@/lib/subscribe-actions";
+import { demoAllowed } from "@/lib/billing-policy";
 import { getDisplayPrices, isStripeConfigured } from "@/lib/stripe";
 import { toggleProfileBookmark, togglePostBookmark } from "@/lib/bookmark-actions";
 import { ProfileEditForm } from "@/components/ProfileEditForm";
@@ -37,7 +38,7 @@ const SUBSCRIBE_FEATURES = [
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; type?: string }>;
+  searchParams: Promise<{ tab?: string; type?: string; billing?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/auth/signin");
@@ -55,7 +56,7 @@ export default async function AccountPage({
   // a paid member manages their plan from the Account tab's "Manage
   // Subscription" portal link instead.
   const TABS = isPaid ? ALL_TABS.filter((t) => t.id !== "subscribe") : ALL_TABS;
-  const { tab: rawTab, type: rawType } = await searchParams;
+  const { tab: rawTab, type: rawType, billing } = await searchParams;
   const tab = TABS.some((t) => t.id === rawTab) ? rawTab! : "account";
   const bookmarkType = rawType === "posts" ? "posts" : "profiles";
 
@@ -118,6 +119,11 @@ export default async function AccountPage({
             </dl>
           </div>
 
+          {billing === "unavailable" && (
+            <p role="alert" className="mb-4 text-brand-green">
+              Subscription management is temporarily unavailable. Please try again later.
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             {user.role === "PAID" && user.stripeCustomerId && (
               <form action={manageSubscriptionPortal}>
@@ -152,15 +158,19 @@ export default async function AccountPage({
             billing — access is identical either way.
           </p>
 
-          <PricingCard
+          {!isStripeConfigured && !demoAllowed() ? (
+            <p role="alert" className="mb-4 text-brand-green">
+              Checkout is temporarily unavailable. Please try again later.
+            </p>
+          ) : <PricingCard
             isStripeConfigured={isStripeConfigured}
             prices={prices}
             monthlyAction={createCheckoutSession.bind(null, "monthly")}
             annualAction={createCheckoutSession.bind(null, "annual")}
             simulateAction={simulatePayment}
-          />
+          />}
 
-          {!isStripeConfigured && (
+          {!isStripeConfigured && demoAllowed() && (
             <div className="text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-6 max-w-md text-center">
               Stripe not configured yet — this is a demo flow. Payment will be simulated.
             </div>
