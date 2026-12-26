@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+import { activityReport } from "@/lib/member-activity";
 import type { Metadata } from "next";
 import { getCreativeLocationMap } from "@/lib/creative-locations";
 import { db } from "@/lib/db";
@@ -6,7 +10,13 @@ import { POST_CATEGORY_LABELS } from "@/lib/community-constants";
 export const metadata: Metadata = { title: "Analytics · Admin" };
 export const dynamic = "force-dynamic";
 
-export default async function AnalyticsPage() {
+export default async function AnalyticsPage({ searchParams }: {
+  searchParams: Promise<{ days?: string }>;
+}) {
+  if ((await getSession())?.role !== "ADMIN") redirect("/directory");
+  const range = (await searchParams).days;
+  const days = range === "1" ? 1 : range === "30" ? 30 : 7;
+  const activity = await activityReport(days);
   const [
     totalCreatives,
     pendingCreatives,
@@ -135,6 +145,37 @@ export default async function AnalyticsPage() {
   return (
     <div className="space-y-8">
       <h2 className="text-lg font-semibold text-white">Analytics</h2>
+      <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-semibold">Member activity</h3>
+          <div className="flex gap-1 text-xs">
+            {[1, 7, 30].map(n => (
+              <Link key={n} href={`?days=${n}`} aria-current={days === n ? "page" : undefined}
+                className={`rounded-md px-3 py-2 ${days === n ? "bg-brand-mint text-brand-green" : "bg-stone-800 hover:bg-stone-700"}`}>
+                {n === 1 ? "Today" : `${n} days`}
+              </Link>
+            ))}
+          </div>
+        </div>
+        {activity ? (
+          <div className="grid gap-3 sm:grid-cols-3">
+            {activity.map(({ metric, people, total }) => (
+              <div key={metric} className="rounded-lg bg-stone-950 p-4">
+                <p className="text-sm text-stone-300">
+                  {{ logins: "Signed in", directory: "Browsed directory", profiles: "Viewed profiles" }[metric]}
+                </p>
+                <p className="my-1 text-2xl font-semibold text-brand-mint">{people} {people === 1 ? "member" : "members"}</p>
+                <p className="text-sm text-stone-400">{total} total {metric === "logins" ? "sign-ins" : "views"}</p>
+              </div>
+            ))}
+          </div>
+        ) : <p>Activity tracking is waiting for the member activity database update.</p>}
+        <p className="text-xs leading-5 text-stone-400">
+          Each account counts once per category for the selected period, including today (UTC).
+          Totals include repeat visits and reloads. Members can browse while already signed in.
+          Admins and automatic sign-ins at registration are excluded. Counts start when tracking goes live.
+        </p>
+      </section>
 
       <div>
         <h3 className="text-sm font-medium text-stone-400 uppercase tracking-wide mb-3">Creatives</h3>

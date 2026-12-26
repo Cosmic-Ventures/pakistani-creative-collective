@@ -15,6 +15,8 @@ vi.mock("@/lib/session", () => ({
   deleteSession: deleteSessionMock,
 }));
 
+vi.mock("@/lib/member-activity", () => ({ recordActivity: vi.fn() }));
+import { recordActivity } from "@/lib/member-activity";
 import { signupAction, loginAction, logoutAction } from "@/lib/auth-actions";
 
 function formData(fields: Record<string, string>) {
@@ -99,6 +101,7 @@ describe("loginAction", () => {
       formData({ email: "ada@example.com", password: "wrong-password" })
     );
     expect(result).toEqual({ error: "Invalid email or password." });
+    expect(recordActivity).not.toHaveBeenCalled();
     expect(createSessionMock).not.toHaveBeenCalled();
   });
 
@@ -115,6 +118,7 @@ describe("loginAction", () => {
 
     await loginAction(null, formData({ email: "ada@example.com", password: "correct-password" }));
 
+    expect(recordActivity).toHaveBeenCalledWith("user-1", "UNPAID", "logins");
     expect(createSessionMock).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1", email: "ada@example.com" })
     );
@@ -178,6 +182,7 @@ describe("loginAction hardening", () => {
     const result = await loginAction(null, formData({ email: "ada@example.com", password: "password123" }));
 
     expect(result).toEqual({ error: expect.stringContaining("Too many failed sign-in attempts") });
+    expect(recordActivity).not.toHaveBeenCalled();
     expect(createSessionMock).not.toHaveBeenCalled();
   });
 
