@@ -1,3 +1,4 @@
+vi.mock("@/lib/security", () => ({ passwordStamp: () => "test", notifyLockout: vi.fn() }));
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { dbMock, redirectMock, createSessionMock, deleteSessionMock, revalidatePathMock } = vi.hoisted(() => ({
@@ -33,7 +34,7 @@ describe("signupAction", () => {
       null,
       formData({ name: "Ada", email: "ada@example.com", password: "short" })
     );
-    expect(result).toEqual({ error: expect.stringContaining("8 characters") });
+    expect(result).toEqual({ error: expect.stringContaining("15 characters") });
     expect(dbMock.user.create).not.toHaveBeenCalled();
   });
 
@@ -41,7 +42,7 @@ describe("signupAction", () => {
     dbMock.user.findUnique.mockResolvedValue({ id: "existing-user" });
     const result = await signupAction(
       null,
-      formData({ name: "Ada", email: "ada@example.com", password: "password123" })
+      formData({ name: "Ada", email: "ada@example.com", password: "long-password123" })
     );
     expect(result).toEqual({ error: expect.stringContaining("already exists") });
     expect(dbMock.user.create).not.toHaveBeenCalled();
@@ -58,7 +59,7 @@ describe("signupAction", () => {
 
     await signupAction(
       null,
-      formData({ name: "Ada", email: "ada@example.com", password: "password123" })
+      formData({ name: "Ada", email: "ada@example.com", password: "long-password123" })
     );
 
     expect(dbMock.user.create).toHaveBeenCalledWith(
@@ -78,7 +79,7 @@ describe("loginAction", () => {
     dbMock.user.findUnique.mockResolvedValue(null);
     const result = await loginAction(
       null,
-      formData({ email: "nobody@example.com", password: "password123" })
+      formData({ email: "nobody@example.com", password: "long-password123" })
     );
     expect(result).toEqual({ error: "Invalid email or password." });
   });
@@ -175,7 +176,7 @@ describe("loginAction hardening", () => {
   it("refuses a locked account even when the password is correct", async () => {
     const lockedUntil = new Date(Date.now() + 10 * 60_000);
     dbMock.user.findUnique.mockResolvedValue(user({ lockedUntil }));
-    const result = await loginAction(null, formData({ email: "ada@example.com", password: "password123" }));
+    const result = await loginAction(null, formData({ email: "ada@example.com", password: "long-password123" }));
 
     expect(result).toEqual({ error: expect.stringContaining("Too many failed sign-in attempts") });
     expect(createSessionMock).not.toHaveBeenCalled();
@@ -188,9 +189,9 @@ describe("loginAction hardening", () => {
     // a hash of the actual password instead.
     const bcrypt = (await import("bcryptjs")).default;
     dbMock.user.findUnique.mockResolvedValue(
-      user({ failedLoginAttempts: 3, passwordHash: await bcrypt.hash("password123", 10) })
+      user({ failedLoginAttempts: 3, passwordHash: await bcrypt.hash("long-password123", 10) })
     );
-    await loginAction(null, formData({ email: "ada@example.com", password: "password123" }));
+    await loginAction(null, formData({ email: "ada@example.com", password: "long-password123" }));
 
     expect(dbMock.user.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { failedLoginAttempts: 0, lockedUntil: null } })
@@ -207,10 +208,10 @@ describe("session changes refresh the cached layout", () => {
   it("revalidates the layout on login", async () => {
     const bcrypt = (await import("bcryptjs")).default;
     dbMock.user.findUnique.mockResolvedValue({
-      id: "u1", email: "a@b.co", passwordHash: await bcrypt.hash("Password123!", 10),
+      id: "u1", email: "a@b.co", passwordHash: await bcrypt.hash("LongPassword123!", 10),
       role: "PAID", name: "A", failedLoginAttempts: 0, lockedUntil: null,
     });
-    await loginAction(null, formData({ email: "a@b.co", password: "Password123!" }));
+    await loginAction(null, formData({ email: "a@b.co", password: "LongPassword123!" }));
     expect(revalidatePathMock).toHaveBeenCalledWith("/", "layout");
   });
 
@@ -222,7 +223,7 @@ describe("session changes refresh the cached layout", () => {
   it("revalidates the layout on signup", async () => {
     dbMock.user.findUnique.mockResolvedValue(null);
     dbMock.user.create.mockResolvedValue({ id: "u2", email: "n@b.co", role: "UNPAID", name: "N" });
-    await signupAction(null, formData({ name: "New Person", email: "n@b.co", password: "Password123!" }));
+    await signupAction(null, formData({ name: "New Person", email: "n@b.co", password: "LongPassword123!" }));
     expect(revalidatePathMock).toHaveBeenCalledWith("/", "layout");
   });
 });

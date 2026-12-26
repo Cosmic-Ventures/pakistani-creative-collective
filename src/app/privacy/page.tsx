@@ -38,8 +38,8 @@ export default function PrivacyPage() {
               and any contact requests you send or receive.
             </>,
             <>
-              <strong>Technical information</strong> — a single sign-in cookie that keeps you logged
-              in, plus standard server logs kept by our hosting provider.
+              <strong>Technical information</strong> — essential sign-in cookies, security records for admin access and actions,
+              and standard server logs kept by our hosting provider.
             </>,
           ]}
         />
@@ -147,8 +147,9 @@ export default function PrivacyPage() {
 
       <Section heading="Cookies">
         <p>
-          We use one essential cookie, which keeps you signed in. We do not use advertising or
-          third-party tracking cookies. Clearing it simply signs you out.
+          An essential cookie keeps you signed in. Admin verification also uses a temporary
+          cookie that expires after five minutes. We do not use advertising or third-party
+          tracking cookies. Clearing these cookies signs you out.
         </p>
       </Section>
 

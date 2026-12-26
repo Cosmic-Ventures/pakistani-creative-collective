@@ -1,5 +1,7 @@
 "use server";
 
+import { passwordStamp, notifyLockout } from "./security";
+import { beginAdminLogin } from "./admin-factor";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
@@ -97,7 +99,7 @@ export async function signupAction(
     await db.newsletterSubscription.create({ data: { userId: user.id } });
   }
 
-  await createSession({ userId: user.id, email: user.email, role: user.role, name: user.name });
+  await createSession({ stamp: passwordStamp(user.passwordHash), userId: user.id, email: user.email, role: user.role, name: user.name });
   refreshLayout();
   redirect(safeRedirectPath(formData.get("next"), "/directory"));
 }
@@ -122,7 +124,7 @@ export async function loginAction(
   // Unknown address: still pay the cost of a bcrypt comparison, then give the
   // same message as a wrong password. Both the wording and the timing have to
   // match, or the form becomes an oracle for which emails are registered.
-  if (!user) {
+  if (!user || (process.env.VERCEL && /@demo\.test$/i.test(email))) {
     await bcrypt.compare(password, DUMMY_HASH);
     return { error: GENERIC_LOGIN_ERROR };
   }
@@ -148,7 +150,14 @@ export async function loginAction(
             : null,
       },
     });
+    if (attempts === MAX_FAILED_ATTEMPTS) await notifyLockout(user.email);
     return { error: GENERIC_LOGIN_ERROR };
+  }
+
+  if (user.role === "ADMIN") {
+    const error = await beginAdminLogin(user, safeRedirectPath(formData.get("next"), "/admin"));
+    if (error) return { error };
+    redirect("/auth/verify");
   }
 
   if (user.failedLoginAttempts > 0 || user.lockedUntil) {
@@ -158,7 +167,7 @@ export async function loginAction(
     });
   }
 
-  await createSession({ userId: user.id, email: user.email, role: user.role, name: user.name });
+  await createSession({ stamp: passwordStamp(user.passwordHash), userId: user.id, email: user.email, role: user.role, name: user.name });
   refreshLayout();
   redirect(safeRedirectPath(formData.get("next"), "/directory"));
 }

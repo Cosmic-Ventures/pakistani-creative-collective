@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/newsletter", label: "Newsletter" },
   { href: "/admin/scheduled-emails", label: "Scheduled Emails" },
   { href: "/admin/sent-emails", label: "Sent Emails" },
+  { href: "/admin/security", label: "Security log" },
   { href: "/admin/analytics", label: "Analytics" },
 ];
 

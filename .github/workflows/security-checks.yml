@@ -1,0 +1,32 @@
+name: PCC checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify PCC
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/pcc_ci
+      DIRECT_URL: postgresql://postgres@127.0.0.1:5432/pcc_ci
+      SESSION_SECRET: isolated-ci-build-only-no-live-access
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build

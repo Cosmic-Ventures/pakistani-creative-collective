@@ -65,7 +65,7 @@ function neutralizeFormula(str: string): string {
 }
 
 export async function GET(request: NextRequest) {
-  await requireAdmin();
+  await requireAdmin("exportApplications");
 
   const statusParam = request.nextUrl.searchParams.get("status");
   const status = VALID_STATUSES.includes(statusParam as CreativeStatus) ? (statusParam as CreativeStatus) : null;
@@ -93,6 +93,7 @@ export async function GET(request: NextRequest) {
 
   return new NextResponse(csv, {
     headers: {
+      "Cache-Control": "private, no-store",
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,
     },
