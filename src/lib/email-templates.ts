@@ -35,6 +35,8 @@ import { FALLBACK_PRICES } from "./membership-prices";
  */
 import {
   appUrl,
+  campaignButton,
+  campaignShell,
   ctaButton,
   detailRow,
   emailShell,
@@ -352,14 +354,15 @@ const BUTTON_RE = /^\[([^\]]+)\]\(([^)]+)\)$/;
 const IMAGE_RE = /^!\[([^\]]*)\]\((https:\/\/[^)]+)\)$/i;
 
 function renderBlock(def: EmailTemplateDef, block: string, vars: Record<string, string>): string {
+  const campaign = def.key === MASS_EMAIL_DEF.key;
   const image = block.match(IMAGE_RE);
   if (image) {
     const src = safeUrl(image[2], vars);
-    if (src.startsWith("https://")) return `<p style="margin:0 0 16px;"><img src="${escapeHtml(src)}" alt="${substituteEscaped(image[1], vars)}" width="496" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:12px;" /></p>`;
+    if (src.startsWith("https://")) return `<p style="margin:0 0 16px;"><img src="${escapeHtml(src)}" alt="${substituteEscaped(image[1], vars)}" width="496" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:${campaign ? 20 : 12}px;" /></p>`;
   }
   const button = block.match(BUTTON_RE);
   if (button) {
-    return ctaButton(safeUrl(button[2], vars), substituteEscaped(button[1], vars));
+    return (campaign ? campaignButton : ctaButton)(safeUrl(button[2], vars), substituteEscaped(button[1], vars));
   }
 
   const lines = block.split("\n").map((l) => l.trim());
@@ -370,6 +373,9 @@ function renderBlock(def: EmailTemplateDef, block: string, vars: Record<string, 
         const colon = rest.indexOf(":");
         // A dash line without a label is still a row, just an unlabelled one.
         if (colon === -1) return paragraph(substituteEscaped(rest, vars));
+        if (campaign) {
+          return `<p style="margin:0 0 10px"><strong>${substituteEscaped(rest.slice(0, colon), vars)}:</strong> ${substituteEscaped(rest.slice(colon + 1).trim(), vars)}</p>`;
+        }
         return detailRow(
           substituteEscaped(rest.slice(0, colon), vars),
           substitutePlain(rest.slice(colon + 1).trim(), vars)
@@ -406,11 +412,23 @@ export function renderTemplate(
     .replace(/\r\n/g, "\n")
     .split(/\n\s*\n/)
     .map((b) => b.trim())
-    .filter(Boolean)
-    .map((b) => renderBlock(def, b, vars));
+    .filter(Boolean);
 
+  const subject = substitutePlain(content.subject, vars);
+  const preview = substituteEscaped(content.preheader, vars);
+  const campaign = def.key === MASS_EMAIL_DEF.key;
+  const title = campaign && blocks[0]?.match(/^# (.+)$/);
+  if (title) blocks.shift();
+  const body = blocks.map((block) => renderBlock(def, block, vars)).join("\n");
   return {
-    subject: substitutePlain(content.subject, vars),
-    html: emailShell(`${blocks.join("\n")}\n${vars["unsubscribeUrl"] ? `<p style="margin:24px 0 8px;font-size:12px;color:rgba(255,252,249,0.65);">You received this because you opted in to PCC newsletters. <a href="${escapeHtml(safeUrl(vars["unsubscribeUrl"], vars))}" style="color:#C1F8D3;text-decoration:underline;">Unsubscribe</a></p>` : ""}${signOff()}`, substituteEscaped(content.preheader, vars)),
+    subject,
+    html: campaign
+      ? campaignShell(
+          body,
+          title ? substituteEscaped(title[1], vars) : "",
+          preview,
+          vars.unsubscribeUrl ? safeUrl(vars.unsubscribeUrl, vars) : ""
+        )
+      : emailShell(body + "\n" + signOff(), preview),
   };
 }

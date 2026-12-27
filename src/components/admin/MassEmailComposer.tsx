@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import CampaignLayout from "./CampaignLayout";
 import { MASS_EMAIL_DEF, renderTemplate, sampleValues } from "@/lib/email-templates";
 import { sendMassEmailAction, sendMassEmailTestAction, type MassEmailResult } from "@/lib/mass-email-actions";
 import type { MassEmailRecipient, MassEmailSegment } from "@/lib/mass-email-constants";
@@ -198,6 +199,7 @@ export default function MassEmailComposer({
             <label className="block text-xs font-semibold uppercase tracking-wide text-stone-400 mb-1.5" htmlFor="body">
               Email body
             </label>
+            <CampaignLayout body={body} onChange={(next) => setBody(next)} />
             <textarea
               id="body"
               name="body"

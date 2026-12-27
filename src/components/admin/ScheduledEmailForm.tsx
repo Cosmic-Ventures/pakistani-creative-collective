@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import CampaignLayout from "./CampaignLayout";
 import { MASS_EMAIL_DEF, renderTemplate, sampleValues } from "@/lib/email-templates";
 import { sendMassEmailTestAction, type MassEmailResult } from "@/lib/mass-email-actions";
 import { saveScheduledEmail, type ScheduledEmailResult } from "@/lib/scheduled-email-actions";
@@ -95,6 +96,7 @@ export default function ScheduledEmailForm({
         </div>
         <div>
           <label className={labelCls}>Body</label>
+          <CampaignLayout body={v.body} onChange={(next) => setV({ ...v, body: next })} />
           <textarea name="body" value={v.body} onChange={set("body")} rows={16} className={`${inputCls} font-mono`} />
           <p className="text-xs text-stone-500 mt-1">
             Use {"{{firstName}}"} for the recipient&apos;s first name, [Button text →](https://…) for a button, or an image block below. Use publicly accessible HTTPS image URLs.
