@@ -62,7 +62,7 @@ export default async function Home() {
         <div className="mast">
           <div className="wings"><Artwork id={209} /><Artwork id={134} /></div>
           <div className="intro">
-            <Logo variant="square" className="hero-mark" />
+            <Logo className="hero-mark" />
             <h1 className="font-heading font-bold text-4xl sm:text-5xl leading-[1.05]">
               Built for Pakistani <span>creatives</span> to be discovered.
             </h1>
