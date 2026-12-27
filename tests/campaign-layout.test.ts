@@ -22,3 +22,12 @@ it("renders a safe headline, image, button and subscriber footer", () => {
   expect(html).toContain('class="mint" href="https://example.org/"');
   expect(html).toContain('href="https://example.org/unsubscribe?id=1"');
 });
+
+it.each(["", "# Update\n\n"])("uses the square mark and uniform copy size with prefix %j", (prefix) => {
+  const { html } = render(prefix + "Hello\n\n[Visit](https://example.org)", "https://example.org/preferences");
+  expect(html).toContain('/brand/logo-square-white.png" width="112" height="112"');
+  const copy = html.slice(html.indexOf('class="paper"'));
+  expect(copy.match(/font:(?:bold )?\d+px/g)).toEqual([
+    "font:16px", "font:bold 16px", "font:16px", "font:16px",
+  ]);
+});

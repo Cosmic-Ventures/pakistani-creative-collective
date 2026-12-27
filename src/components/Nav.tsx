@@ -51,7 +51,7 @@ export default async function Nav() {
     <header className="border-b border-brand-cream/15 bg-brand-green/95 backdrop-blur-sm sticky top-0 z-50 print:hidden">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         <NavLink href="/" className="flex items-center group">
-          <Logo variant="square" className="h-9 w-auto group-hover:opacity-80 transition-opacity" />
+          <Logo className="h-9 w-auto group-hover:opacity-80 transition-opacity" />
         </NavLink>
 
         {/* Desktop / tablet */}
