@@ -49,7 +49,7 @@ const adminSamples: EmailSample[] = [
        ${detailRow("Location", "Lahore")}
        ${detailRow("Role(s)", "Director of Photography (DP/Cinematographer), Camera Operator")}
        ${detailRow("Experience level", "Established Creative")}
-       ${linkRow("Portfolio", "sarakhan.com")}
+       ${linkRow("Portfolio", "example.com/portfolio")}
        ${quotedBlock("Bio", SAMPLE_BIO)}
        ${ctaButton(`${APP}/admin/applications`, "Review in admin panel →")}`
     ),
@@ -63,8 +63,34 @@ const adminSamples: EmailSample[] = [
        ${detailRow("From", "Layla Ahmed, Northwind Films")}
        ${detailRow("Request type", "Paid project")}
        ${detailRow("Timeline", "Shooting in March")}
-       ${quotedBlock("Message", "We're crewing up a short documentary in Karachi and would love to talk to Sara about shooting it.")}
+       ${detailRow("Message", "We're crewing up a short documentary in Karachi and would love to talk to Sara about shooting it.")}
        ${ctaButton(`${APP}/admin/contact-requests`, "Review in admin panel →")}`
+    ),
+  },
+  {
+    name: "Contact request requiring confirmation (to the PCC inbox)",
+    subject: "[Confirm interest] New Contact Request for Sara Khan",
+    html: adminEmailShell(
+      "New Contact Request",
+      `${paragraph("<strong>Sara Khan hasn't set any Work For Hire preferences.</strong> Please email them to ask whether they'd like to be connected with this person before forwarding the request.")}
+       ${detailRow("Creative", "Sara Khan")}
+       ${detailRow("From", "Layla Ahmed, Northwind Films")}
+       ${detailRow("Request type", "Paid project")}
+       ${detailRow("Timeline", "Shooting in March")}
+       ${detailRow("Message", "We're crewing up a short documentary in Karachi and would love to talk to Sara about shooting it.")}
+       ${ctaButton(`${APP}/admin/contact-requests`, "Review in admin panel →")}`
+    ),
+  },
+  {
+    name: "Customer support (to admins)",
+    subject: "[PCC Support] Question: Editing my profile",
+    html: adminEmailShell(
+      "Customer Support",
+      `${detailRow("From", "Sara Khan <sara@example.com>")}
+       ${detailRow("Type", "Question")}
+       ${detailRow("Subject", "Editing my profile")}
+       ${detailRow("Message", "How can I add a second city to my profile?")}
+       ${paragraph("Reply to this email to respond to the member directly.")}`
     ),
   },
   {
@@ -88,7 +114,8 @@ const bulkSample: EmailSample = {
     `${paragraph("There's a new funding call posted on the dashboard that may be relevant to you.")}
      ${ctaButton(`${APP}/community`, "View the Community Dashboard →")}
      ${signOff()}`,
-    "There's a new funding call posted on the dashboard."
+    "There's a new funding call posted on the dashboard that may be relevant to you.",
+    "A new opportunity on the Community Dashboard"
   ),
 };
 

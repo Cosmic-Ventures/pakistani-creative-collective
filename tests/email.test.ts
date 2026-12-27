@@ -47,14 +47,14 @@ describe("email builders", () => {
     expect(paragraph("we&rsquo;re <strong>on</strong>")).toContain("we&rsquo;re <strong>on</strong>");
   });
 
-  it("every email uses the same chrome: white square logo, brand green card, white body text", () => {
+  it("every email uses the same chrome: white square logo, cream card, dark body text", () => {
     const html = emailShell(paragraph("hello"));
     expect(html).toContain("/brand/logo-square-white.png");
     expect(html).toContain("background-color:#294D3D");
     expect(html).toContain("color:#FFFCF9");
     // The old text wordmark is gone.
     expect(html).not.toContain("PAKISTANI CREATIVE COLLECTIVE<");
-    // No black body text left over from the light-card design.
+    expect(html).toContain("color:#2A1511");
     expect(html).not.toContain("color:#000000");
   });
 
@@ -83,8 +83,8 @@ describe("email builders", () => {
   it("re-asserts the card and body colours in the dark-mode block", () => {
     const html = emailShell(paragraph("hello"));
     const dark = html.slice(html.indexOf("@media (prefers-color-scheme: dark)"));
-    expect(dark).toContain("background-color: #294D3D !important");
-    expect(dark).toContain("color: #FFFCF9 !important");
-    expect(dark).toContain("background-color: #FFFCF9 !important");
+    expect(dark).toContain("background-color:#294D3D!important");
+    expect(dark).toContain("color:#2A1511!important");
+    expect(dark).toContain("background-color:#FFFCF9!important");
   });
 });
