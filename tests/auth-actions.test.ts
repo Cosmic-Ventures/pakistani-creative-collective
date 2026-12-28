@@ -36,7 +36,7 @@ describe("signupAction", () => {
       null,
       formData({ name: "Ada", email: "ada@example.com", password: "short" })
     );
-    expect(result).toEqual({ error: expect.stringContaining("15 characters") });
+    expect(result).toEqual({ error: expect.stringContaining("8 characters") });
     expect(dbMock.user.create).not.toHaveBeenCalled();
   });
 
@@ -44,7 +44,7 @@ describe("signupAction", () => {
     dbMock.user.findUnique.mockResolvedValue({ id: "existing-user" });
     const result = await signupAction(
       null,
-      formData({ name: "Ada", email: "ada@example.com", password: "long-password123" })
+      formData({ name: "Ada", email: "ada@example.com", password: "abcdefg1" })
     );
     expect(result).toEqual({ error: expect.stringContaining("already exists") });
     expect(dbMock.user.create).not.toHaveBeenCalled();

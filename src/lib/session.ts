@@ -103,11 +103,11 @@ export async function resolveSessionUser(jwt: SessionPayload): Promise<SessionPa
     if (jwt.email !== user.email || jwt.stamp !== passwordStamp(user.passwordHash)) return null;
     if (user.role === "ADMIN") {
       if (jwt.role !== "ADMIN" || !jwt.sessionId) return null;
-      const valid = await db.adminFactor.updateMany({
-        where: { userId: jwt.userId, sessionId: jwt.sessionId, activeAt: { gt: new Date(Date.now() - 1800000) } },
-        data: { activeAt: new Date() },
+      const valid = await db.adminFactor.findUnique({
+        where: { userId: jwt.userId },
+        select: { sessionId: true },
       });
-      if (!valid.count) return null;
+      if (valid?.sessionId !== jwt.sessionId) return null;
     }
     const previewMember = user.creative?.status === "APPROVED" && trialActive();
     const trial = previewMember && user.role === "UNPAID";

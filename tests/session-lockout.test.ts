@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 
 const { dbMock, cookiesMock, jwtVerifyMock } = vi.hoisted(() => ({
-  dbMock: { adminFactor: { updateMany: vi.fn() }, user: { findUnique: vi.fn() } },
+  dbMock: { adminFactor: { findUnique: vi.fn() }, user: { findUnique: vi.fn() } },
   cookiesMock: vi.fn(),
   jwtVerifyMock: vi.fn(),
 }));
@@ -107,7 +107,8 @@ it("requires a verified, active admin session", async () => {
   expect(await getSession()).toBeNull();
   jwtVerifyMock.mockResolvedValue({ payload: { userId: "u1", role: "ADMIN", email: "a@b.co",
     stamp: passwordStamp("old"), sessionId: "verified" } });
-  dbMock.adminFactor.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+  dbMock.adminFactor.findUnique.mockResolvedValueOnce({ sessionId: "replaced" }).mockResolvedValueOnce({ sessionId: "verified" });
   expect(await getSession()).toBeNull();
   expect(await getSession()).toMatchObject({ role: "ADMIN" });
+  expect(dbMock.adminFactor.findUnique).toHaveBeenCalledWith({ where: { userId: "u1" }, select: { sessionId: true } });
 });

@@ -122,7 +122,7 @@ describe("resetPasswordAction", () => {
       null,
       formData({ token: "abc", password: "short", confirm: "short" })
     );
-    expect(result).toEqual({ error: expect.stringContaining("15 characters") });
+    expect(result).toEqual({ error: expect.stringContaining("8 characters") });
     expect(dbMock.$transaction).not.toHaveBeenCalled();
   });
 
@@ -169,7 +169,7 @@ describe("resetPasswordAction", () => {
 
     await resetPasswordAction(
       null,
-      formData({ token: "abc", password: "long-password123", confirm: "long-password123" })
+      formData({ token: "abc", password: "abcdefg1", confirm: "abcdefg1" })
     );
 
     expect(dbMock.user.update).toHaveBeenCalledWith({
