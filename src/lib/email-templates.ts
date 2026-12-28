@@ -35,8 +35,6 @@ import { FALLBACK_PRICES } from "./membership-prices";
  */
 import {
   appUrl,
-  campaignButton,
-  campaignShell,
   ctaButton,
   detailRow,
   emailShell,
@@ -59,6 +57,7 @@ export type TemplateVariable = {
 };
 
 export type EmailTemplateDef = {
+  headline?: string;
   key: string;
   name: string;
   /** When this email goes out — the one-liner the admin list shows. */
@@ -94,6 +93,7 @@ Thank you for applying to the Pakistani Creative Collective. We've received your
   },
   {
     key: "application-approved",
+    headline: "Welcome to PCC!",
     name: "Application approved",
     description: "Sent when you approve an application from the Applications tab.",
     subject: "You've been approved for the Pakistani Creative Collective!",
@@ -151,6 +151,7 @@ Thank you for your interest in the Pakistani Creative Collective. After reviewin
   },
   {
     key: "contact-request-forwarded",
+    headline: "New contact request",
     name: "Contact request forwarded",
     description: "Sent to a creative when you forward a contact request to them.",
     subject: "You have a new contact request on the PCC",
@@ -178,6 +179,7 @@ Reply to Aneesa Talks directly to let us know if you'd like to connect, and we'l
   },
   {
     key: "featured-creative",
+    headline: "You’re a featured creative!",
     name: "Selected as featured creative",
     description: "Sent when you approve a feature request or feature a creative.",
     subject: "You've been selected as a PCC Featured Creative!",
@@ -194,6 +196,7 @@ We're excited to let you know that your profile has been selected as a featured 
   },
   {
     key: "community-post-approved",
+    headline: "Your post is live",
     name: "Community post approved",
     description: "Sent to a member when you approve their Community Dashboard post.",
     subject: "Your Community post is live",
@@ -237,6 +240,7 @@ A comment you posted on the Community Dashboard was removed by Aneesa Talks.`,
   },
   {
     key: "password-reset",
+    headline: "Reset your password",
     name: "Password reset",
     description: "Sent when someone asks to reset their password from the sign-in page.",
     subject: "PCC — Reset your password",
@@ -354,15 +358,14 @@ const BUTTON_RE = /^\[([^\]]+)\]\(([^)]+)\)$/;
 const IMAGE_RE = /^!\[([^\]]*)\]\((https:\/\/[^)]+)\)$/i;
 
 function renderBlock(def: EmailTemplateDef, block: string, vars: Record<string, string>): string {
-  const campaign = def.key === MASS_EMAIL_DEF.key;
   const image = block.match(IMAGE_RE);
   if (image) {
     const src = safeUrl(image[2], vars);
-    if (src.startsWith("https://")) return `<p style="margin:0 0 16px;"><img src="${escapeHtml(src)}" alt="${substituteEscaped(image[1], vars)}" width="496" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:${campaign ? 20 : 12}px;" /></p>`;
+    if (src.startsWith("https://")) return `<p style="margin:0 0 16px;"><img src="${escapeHtml(src)}" alt="${substituteEscaped(image[1], vars)}" width="496" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:20px;" /></p>`;
   }
   const button = block.match(BUTTON_RE);
   if (button) {
-    return (campaign ? campaignButton : ctaButton)(safeUrl(button[2], vars), substituteEscaped(button[1], vars));
+    return ctaButton(safeUrl(button[2], vars), substituteEscaped(button[1], vars));
   }
 
   const lines = block.split("\n").map((l) => l.trim());
@@ -373,9 +376,6 @@ function renderBlock(def: EmailTemplateDef, block: string, vars: Record<string, 
         const colon = rest.indexOf(":");
         // A dash line without a label is still a row, just an unlabelled one.
         if (colon === -1) return paragraph(substituteEscaped(rest, vars));
-        if (campaign) {
-          return `<p style="margin:0 0 10px"><strong>${substituteEscaped(rest.slice(0, colon), vars)}:</strong> ${substituteEscaped(rest.slice(colon + 1).trim(), vars)}</p>`;
-        }
         return detailRow(
           substituteEscaped(rest.slice(0, colon), vars),
           substitutePlain(rest.slice(colon + 1).trim(), vars)
@@ -422,13 +422,11 @@ export function renderTemplate(
   const body = blocks.map((block) => renderBlock(def, block, vars)).join("\n");
   return {
     subject,
-    html: campaign
-      ? campaignShell(
-          body,
-          title ? substituteEscaped(title[1], vars) : "",
-          preview,
-          vars.unsubscribeUrl ? safeUrl(vars.unsubscribeUrl, vars) : ""
-        )
-      : emailShell(body + "\n" + signOff(), preview),
+    html: emailShell(
+      body + "\n" + signOff(),
+      preview,
+      title ? substituteEscaped(title[1], vars) : escapeHtml(def.headline ?? ""),
+      campaign && vars.unsubscribeUrl ? safeUrl(vars.unsubscribeUrl, vars) : ""
+    ),
   };
 }

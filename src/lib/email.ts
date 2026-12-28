@@ -403,7 +403,8 @@ export async function sendBulkCommunityNotification(recipients: string[], subjec
     `${paragraph(escapeMultiline(message))}
      ${ctaButton(`${appUrl()}/community`, "View the Community Dashboard →")}
      ${signOff()}`,
-    message.slice(0, 120)
+    escapeHtml(message.slice(0, 120)),
+    escapeHtml(subject)
   );
 
   await Promise.all(
