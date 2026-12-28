@@ -17,7 +17,7 @@ const MAX_RECIPIENTS = 2000; // sanity cap — this audience has never come clos
 
 /** Admin-only: everyone in one segment, for the composer's recipient picker. */
 export async function getSegmentRecipients(segmentId: string): Promise<MassEmailRecipient[]> {
-  await requireAdmin();
+  await requireAdmin("getSegmentRecipients", segmentId);
   return segmentRecipients(segmentId);
 }
 
@@ -92,7 +92,7 @@ export async function sendMassEmailAction(
   _prev: MassEmailResult | null,
   formData: FormData
 ): Promise<MassEmailResult> {
-  await requireAdmin();
+  await requireAdmin("sendMassEmailAction");
   if (!isResendConfigured) {
     return { error: "Email sending isn't switched on yet — no Resend API key is configured." };
   }
@@ -124,7 +124,7 @@ export async function sendMassEmailTestAction(
   _prev: MassEmailResult | null,
   formData: FormData
 ): Promise<MassEmailResult> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("sendMassEmailTestAction");
   if (!isResendConfigured) {
     return { error: "Email sending isn't switched on yet — no Resend API key is configured." };
   }
@@ -139,7 +139,7 @@ export async function sendMassEmailTestAction(
 
 /** Admin button on a mass email's detail list: re-send only the ones that failed. */
 export async function retryFailedMassEmailAction(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("retryFailedMassEmailAction");
   const batchId = String(formData.get("batchId") ?? "");
   if (!batchId || !isResendConfigured) return;
   await retryFailedMassEmails(batchId);

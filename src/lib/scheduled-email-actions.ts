@@ -18,7 +18,7 @@ export async function saveScheduledEmail(
   _prev: ScheduledEmailResult,
   formData: FormData
 ): Promise<ScheduledEmailResult> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("saveScheduledEmail");
 
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
@@ -66,14 +66,14 @@ export async function saveScheduledEmail(
 
 /** Pull a scheduled email back to a draft so it won't go out. */
 export async function cancelScheduledEmail(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("cancelScheduledEmail");
   const id = String(formData.get("id") ?? "");
   await db.scheduledEmail.updateMany({ where: { id, status: "scheduled" }, data: { status: "cancelled" } });
   revalidatePath("/admin/scheduled-emails");
 }
 
 export async function deleteScheduledEmail(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("deleteScheduledEmail");
   const id = String(formData.get("id") ?? "");
   await db.scheduledEmail.deleteMany({ where: { id, status: { in: ["draft", "cancelled"] } } });
   revalidatePath("/admin/scheduled-emails");

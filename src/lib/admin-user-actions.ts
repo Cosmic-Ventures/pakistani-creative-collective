@@ -5,7 +5,7 @@ import { db } from "./db";
 import { requireAdmin } from "./session";
 
 export async function updateUserAccount(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("updateUserAccount");
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();

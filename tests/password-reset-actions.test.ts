@@ -129,7 +129,7 @@ describe("resetPasswordAction", () => {
   it("rejects mismatched confirmations", async () => {
     const result = await resetPasswordAction(
       null,
-      formData({ token: "abc", password: "password123", confirm: "password124" })
+      formData({ token: "abc", password: "long-password123", confirm: "long-password124" })
     );
     expect(result).toEqual({ error: expect.stringContaining("don't match") });
   });
@@ -138,7 +138,7 @@ describe("resetPasswordAction", () => {
     dbMock.passwordResetToken.findUnique.mockResolvedValue(null);
     const result = await resetPasswordAction(
       null,
-      formData({ token: "abc", password: "password123", confirm: "password123" })
+      formData({ token: "abc", password: "long-password123", confirm: "long-password123" })
     );
     expect(result).toEqual({ error: expect.stringContaining("expired") });
   });
@@ -150,7 +150,7 @@ describe("resetPasswordAction", () => {
     });
     const result = await resetPasswordAction(
       null,
-      formData({ token: "abc", password: "password123", confirm: "password123" })
+      formData({ token: "abc", password: "long-password123", confirm: "long-password123" })
     );
     expect(result).toEqual({ error: expect.stringContaining("expired") });
   });
@@ -159,7 +159,7 @@ describe("resetPasswordAction", () => {
     dbMock.passwordResetToken.findUnique.mockResolvedValue({ ...validRecord, usedAt: new Date() });
     const result = await resetPasswordAction(
       null,
-      formData({ token: "abc", password: "password123", confirm: "password123" })
+      formData({ token: "abc", password: "long-password123", confirm: "long-password123" })
     );
     expect(result).toEqual({ error: expect.stringContaining("already been used") });
   });
@@ -169,7 +169,7 @@ describe("resetPasswordAction", () => {
 
     await resetPasswordAction(
       null,
-      formData({ token: "abc", password: "password123", confirm: "password123" })
+      formData({ token: "abc", password: "abcdefg1", confirm: "abcdefg1" })
     );
 
     expect(dbMock.user.update).toHaveBeenCalledWith({

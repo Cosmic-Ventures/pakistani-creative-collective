@@ -9,7 +9,7 @@ import { COMMENT_REMOVAL_FLAG_THRESHOLD, normalizePostLink } from "./community-c
 // ── Posts ──────────────────────────────────────────────────────────────────
 
 export async function approvePost(postId: string) {
-  await requireAdmin();
+  await requireAdmin("approvePost", postId);
   const post = await db.post.update({
     where: { id: postId },
     data: { status: "APPROVED" },
@@ -21,7 +21,7 @@ export async function approvePost(postId: string) {
 }
 
 export async function rejectPost(postId: string, notes?: string) {
-  await requireAdmin();
+  await requireAdmin("rejectPost", postId);
   const post = await db.post.update({
     where: { id: postId },
     data: { status: "REJECTED", adminNotes: notes },
@@ -35,7 +35,7 @@ export async function editPost(
   postId: string,
   data: { title?: string; body?: string; region?: string; link?: string }
 ) {
-  await requireAdmin();
+  await requireAdmin("editPost", postId);
   // Same scheme check as createPost — an admin editing a post shouldn't be the
   // one path that can put an unchecked URL back into the feed.
   await db.post.update({
@@ -47,14 +47,14 @@ export async function editPost(
 }
 
 export async function removePost(postId: string) {
-  await requireAdmin();
+  await requireAdmin("removePost", postId);
   await db.post.delete({ where: { id: postId } });
   revalidatePath("/admin/community");
   revalidatePath("/community");
 }
 
 export async function setPostExpiry(postId: string, expiresAt: Date | null) {
-  await requireAdmin();
+  await requireAdmin("setPostExpiry", postId);
   await db.post.update({ where: { id: postId }, data: { expiresAt } });
   revalidatePath("/admin/community");
   revalidatePath("/community");
@@ -63,13 +63,13 @@ export async function setPostExpiry(postId: string, expiresAt: Date | null) {
 // ── Comments & Reports ───────────────────────────────────────────────────────
 
 export async function dismissCommentReport(reportId: string) {
-  await requireAdmin();
+  await requireAdmin("dismissCommentReport", reportId);
   await db.commentReport.update({ where: { id: reportId }, data: { status: "DISMISSED" } });
   revalidatePath("/admin/community");
 }
 
 export async function removeReportedComment(reportId: string) {
-  await requireAdmin();
+  await requireAdmin("removeReportedComment", reportId);
   const report = await db.commentReport.update({
     where: { id: reportId },
     data: { status: "ACTIONED" },
@@ -80,7 +80,7 @@ export async function removeReportedComment(reportId: string) {
 }
 
 export async function removeComment(commentId: string) {
-  await requireAdmin();
+  await requireAdmin("removeComment", commentId);
   await removeCommentInternal(commentId);
   revalidatePath("/admin/community");
   revalidatePath("/community");
@@ -105,19 +105,19 @@ async function removeCommentInternal(commentId: string) {
 // ── Members ───────────────────────────────────────────────────────────────
 
 export async function suspendMemberComments(creativeId: string) {
-  await requireAdmin();
+  await requireAdmin("suspendMemberComments", creativeId);
   await db.creative.update({ where: { id: creativeId }, data: { commentSuspended: true } });
   revalidatePath("/admin/community");
 }
 
 export async function unsuspendMemberComments(creativeId: string) {
-  await requireAdmin();
+  await requireAdmin("unsuspendMemberComments", creativeId);
   await db.creative.update({ where: { id: creativeId }, data: { commentSuspended: false } });
   revalidatePath("/admin/community");
 }
 
 export async function clearMemberFlag(creativeId: string) {
-  await requireAdmin();
+  await requireAdmin("clearMemberFlag", creativeId);
   await db.creative.update({ where: { id: creativeId }, data: { commentFlagged: false } });
   revalidatePath("/admin/community");
 }
@@ -125,7 +125,7 @@ export async function clearMemberFlag(creativeId: string) {
 // ── Bulk notification ────────────────────────────────────────────────────────
 
 export async function sendBulkPostNotification(postId: string, message: string) {
-  await requireAdmin();
+  await requireAdmin("sendBulkPostNotification", postId);
   const post = await db.post.findUnique({ where: { id: postId } });
   const members = await db.creative.findMany({
     where: { userId: { not: null } },

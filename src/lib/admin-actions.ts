@@ -10,7 +10,7 @@ import { sendApprovalEmail, sendRejectionEmail, sendFeatureNotification, sendCon
 import type { Prisma, UserRole } from "@prisma/client";
 
 export async function approveCreative(creativeId: string) {
-  await requireAdmin();
+  await requireAdmin("approveCreative", creativeId);
   const creative = await db.creative.update({
     where: { id: creativeId },
     data: { status: "APPROVED" },
@@ -21,7 +21,7 @@ export async function approveCreative(creativeId: string) {
 }
 
 export async function rejectCreative(creativeId: string, notes?: string) {
-  await requireAdmin();
+  await requireAdmin("rejectCreative", creativeId);
   const creative = await db.creative.update({
     where: { id: creativeId },
     data: { status: "REJECTED", adminNotes: notes },
@@ -31,14 +31,14 @@ export async function rejectCreative(creativeId: string, notes?: string) {
 }
 
 export async function setCreativeStatus(creativeId: string, status: "APPROVED" | "INACTIVE" | "REJECTED" | "PENDING") {
-  await requireAdmin();
+  await requireAdmin("setCreativeStatus", creativeId);
   await db.creative.update({ where: { id: creativeId }, data: { status } });
   revalidatePath("/admin/applications");
   revalidatePath("/directory");
 }
 
 export async function updateAdminNotes(creativeId: string, notes: string) {
-  await requireAdmin();
+  await requireAdmin("updateAdminNotes", creativeId);
   await db.creative.update({ where: { id: creativeId }, data: { adminNotes: notes } });
   revalidatePath("/admin/applications");
 }
@@ -46,7 +46,7 @@ export async function updateAdminNotes(creativeId: string, notes: string) {
 // Third action alongside Accept/Reject: send the applicant their revision note
 // and an instruction to reapply, per the client's feedback-doc request.
 export async function flagCreativeForReview(creativeId: string, note: string) {
-  await requireAdmin();
+  await requireAdmin("flagCreativeForReview", creativeId);
   const creative = await db.creative.update({
     where: { id: creativeId },
     data: { status: "FLAGGED", adminNotes: note },
@@ -61,13 +61,13 @@ export async function updateCreativeFields(
   creativeId: string,
   data: Pick<Prisma.CreativeUpdateInput, "firstName" | "lastName" | "bio" | "notableAchievements" | "pccGoals">
 ) {
-  await requireAdmin();
+  await requireAdmin("updateCreativeFields", creativeId);
   await db.creative.update({ where: { id: creativeId }, data });
   revalidatePath("/admin/applications");
 }
 
 export async function forwardContactRequest(requestId: string) {
-  await requireAdmin();
+  await requireAdmin("forwardContactRequest", requestId);
   const req = await db.contactRequest.update({
     where: { id: requestId },
     data: { status: "FORWARDED" },
@@ -93,7 +93,7 @@ export async function updateContactRequestStatus(
   status: "PENDING" | "FORWARDED" | "ACCEPTED" | "DECLINED" | "UNAVAILABLE",
   notes?: string
 ) {
-  await requireAdmin();
+  await requireAdmin("updateContactRequestStatus", requestId);
   await db.contactRequest.update({
     where: { id: requestId },
     data: { status, adminNotes: notes },
@@ -102,7 +102,7 @@ export async function updateContactRequestStatus(
 }
 
 export async function approveFeatureRequest(requestId: string, featuredUntil: Date) {
-  await requireAdmin();
+  await requireAdmin("approveFeatureRequest", requestId);
   const req = await db.featureRequest.update({
     where: { id: requestId },
     data: { status: "APPROVED" },
@@ -118,7 +118,7 @@ export async function approveFeatureRequest(requestId: string, featuredUntil: Da
 }
 
 export async function rejectFeatureRequest(requestId: string, notes?: string) {
-  await requireAdmin();
+  await requireAdmin("rejectFeatureRequest", requestId);
   await db.featureRequest.update({
     where: { id: requestId },
     data: { status: "REJECTED", adminNotes: notes },
@@ -129,7 +129,7 @@ export async function rejectFeatureRequest(requestId: string, notes?: string) {
 export type SetUserRoleResult = { error: string } | { success: true };
 
 export async function setUserRole(userId: string, role: UserRole): Promise<SetUserRoleResult> {
-  const session = await requireAdmin();
+  const session = await requireAdmin("setUserRole", userId + " → " + role);
   // Guards against an admin locking themselves out of /admin by demoting the
   // only account that can undo it.
   if (userId === session.userId && role !== "ADMIN") {
@@ -146,7 +146,7 @@ export async function setUserRole(userId: string, role: UserRole): Promise<SetUs
 // covers pre-approval. One big form, one big update; required fields fall back
 // to the existing value rather than being wiped if the field is left blank.
 export async function updateCreativeProfile(creativeId: string, formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("updateCreativeProfile", creativeId);
   const existing = await db.creative.findUniqueOrThrow({ where: { id: creativeId } });
 
   const str = (name: string) => {
@@ -247,7 +247,7 @@ export async function updateCreativeProfile(creativeId: string, formData: FormDa
 // Admin-side re-crop: the client asked to be able to re-crop any creative's
 // photo after the fact, not just what the applicant originally uploaded.
 export async function updateCreativeHeadshot(creativeId: string, dataUrl: string) {
-  await requireAdmin();
+  await requireAdmin("updateCreativeHeadshot", creativeId);
   await db.creative.update({ where: { id: creativeId }, data: { headshot: dataUrl } });
   revalidatePath("/admin/applications");
   revalidatePath(`/admin/applications/${creativeId}`);

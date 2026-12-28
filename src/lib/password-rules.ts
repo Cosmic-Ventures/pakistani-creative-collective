@@ -9,6 +9,7 @@ import { z } from "zod";
 export const PasswordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
+  .refine(value => new TextEncoder().encode(value).length <= 72, "Password exceeds 72 bytes. Please shorten it.")
   .regex(/[A-Za-z]/, "Password must contain a letter")
   .regex(/[0-9]/, "Password must contain a number");
 
