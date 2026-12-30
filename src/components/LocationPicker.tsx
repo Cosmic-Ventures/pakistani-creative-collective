@@ -8,12 +8,14 @@ type LocationSearch = { query: string; results: Location[]; failed?: boolean };
 
 export default function LocationPicker({
   initial = [],
+  onChange,
   dark = false,
   countryCode,
   inputClassName,
   region,
 }: {
   initial?: string[];
+  onChange?: (cities: string[]) => void;
   dark?: boolean;
   countryCode?: string;
   inputClassName?: string;
@@ -62,10 +64,15 @@ export default function LocationPicker({
     return () => { clearTimeout(timer); controller.abort(); };
   }, [canSearch, countryCode, term]);
 
+  function changeCities(cities: string[]) {
+    setSelectedLocations(cities);
+    onChange?.(cities);
+  }
+
   function add(value: string) {
     if (selected.length >= limit || selected.includes(value)) return;
     if (region) region.onChange(value);
-    else setSelectedLocations((current) => [...current, value]);
+    else changeCities([...selected, value]);
     setQuery("");
     setSearch(null);
     setOpen(false);
@@ -73,7 +80,7 @@ export default function LocationPicker({
 
   function remove(value: string) {
     if (region) region.onChange("");
-    else setSelectedLocations((current) => current.filter((item) => item !== value));
+    else changeCities(selected.filter((item) => item !== value));
   }
 
   const optionClass = "block w-full px-3 py-2 text-left text-sm hover:bg-brand-mint/30 focus-visible:bg-brand-mint/30";

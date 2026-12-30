@@ -7,8 +7,9 @@ import { z } from "zod";
 import { db } from "./db";
 import { sendEnrollmentNotification } from "./email";
 import { shortExperienceLevel } from "./experience-levels";
-import { discardEnrollmentDraft } from "./enroll-draft-actions";
-import { getSession } from "./session";
+import type { Issue } from "./enrollment-progress";
+import { draftSubmission } from "./draft-submission";
+import { getSession, requireAdmin } from "./session";
 import { saveCreativeLocations } from "./creative-locations";
 
 function toSlug(first: string, last: string): string {
@@ -119,7 +120,7 @@ const EnrollSchema = z.object({
   consentPromo: z.string().optional(),
 });
 
-export type EnrollResult = { error: string } | { success: true };
+export type EnrollResult = { error: string; issue?: Issue } | { success: true };
 
 const ENROLLMENT_BLOCKER_FIELDS = new Set([
   "firstName",
@@ -173,30 +174,53 @@ export async function enrollAction(
   _prev: EnrollResult | null,
   formData: FormData
 ): Promise<EnrollResult> {
-  let failure: EnrollResult | null;
+  let result: Submission;
   try {
-    failure = await attemptEnrollment(formData);
-  } catch (error) {
-    console.error("[enroll] rejected: unexpected failure", error);
+    result = await attemptEnrollment(formData);
+  } catch {
+    console.error("[enroll] rejected: unexpected failure");
     return {
+      issue: "server",
       error:
         "Something went wrong on our side and your application wasn't saved — nothing you typed has been lost. " +
         "Please try again in a moment, and email pcc@aneesatalks.com if it keeps happening.",
     };
   }
-  if (failure) return failure;
+  if ("error" in result) return result;
 
   redirect("/enroll/success");
 }
 
-/** Returns a message to show the applicant, or null once the application is saved. */
-async function attemptEnrollment(formData: FormData): Promise<EnrollResult | null> {
-  // The page itself already redirects anonymous visitors to sign in
-  // (app/enroll/page.tsx, backed by proxy.ts at the edge), but this action is
-  // a POST endpoint reachable on its own — this is the check that actually
-  // holds.
-  const session = await getSession();
-  if (!session) {
+type Submission = { error: string; issue?: Issue } | { creativeId: string };
+type Assisted = { actor: string; userId: string; id: string; updatedAt: Date; email: string };
+const stale = "This draft changed or was submitted. Refresh Application progress before continuing.";
+
+export async function submitDraftAsAdmin(_previous: string, request: FormData): Promise<string> {
+  const admin = await requireAdmin();
+  const id = request.get("id");
+  if (request.get("confirmed") !== "on") return "Confirm that the applicant requested submission.";
+  if (typeof id !== "string" || !id) return stale;
+  let result: Submission;
+  try {
+    const draft = await db.enrollmentDraft.findUnique({
+      where: { id }, include: { user: { select: { email: true } } },
+    });
+    if (!draft || draft.updatedAt.toISOString() !== request.get("version")) return stale;
+    const { userId, updatedAt, user: { email } } = draft;
+    const prepared = draftSubmission(draft.data, email);
+    if (!prepared.form) return prepared.error;
+    result = await attemptEnrollment(prepared.form, { actor: admin.userId, id, userId, updatedAt, email });
+  } catch {
+    return "Could not verify the draft. Refresh the page and try again.";
+  }
+  if ("error" in result) return result.error;
+  redirect(`/admin/applications/${result.creativeId}`);
+}
+
+// Private helper. The applicant action never receives an assisted context from the browser.
+async function attemptEnrollment(formData: FormData, assisted?: Assisted): Promise<Submission> {
+  const session = assisted ?? await getSession();
+  if (!session || (formData.has("draftOwner") && formData.get("draftOwner") !== session.userId)) {
     // 09/01: an applicant hit a submit that "did nothing". The POST reached us
     // and returned an error result, but nothing was written anywhere, so there
     // was no way to tell which of these early returns fired. Every one of them
@@ -204,6 +228,7 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
     // Vercel logs alone, instead of by inference from an empty database.
     console.error("[enroll] rejected: no session on submit");
     return {
+      issue: "session",
       error:
         "Your sign-in seems to have expired. Open this page in a new tab, sign in again, and your saved progress will be waiting.",
     };
@@ -215,10 +240,10 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
     if (!Array.isArray(value)) throw new Error("invalid locations");
     locations = [...new Set(value.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))];
   } catch {
-    return { error: "Choose your locations from the searchable city list and try again." };
+    return { issue: "locations", error: "Choose your locations from the searchable city list and try again." };
   }
-  if (locations.length > 3 || locations.some((x) => !x.includes(",") || x.length > 160)) {
-    return { error: "Choose up to three city and country locations from the list." };
+  if (locations.length > 3 || locations.some((x) => (!assisted && !x.includes(",")) || x.length > 160)) {
+    return { issue: "locations", error: "Choose up to three city and country locations from the list." };
   }
   formData.set("location", locations[0] ?? "");
 
@@ -254,10 +279,10 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
   const allMediums = [...mediums, ...mediumsOtherRaw.split(",").map((m) => m.trim()).filter(Boolean)];
 
   const covers = await readCovers(formData).catch(() => null);
-  if (!covers) return { error: coverError };
+  if (!covers) return { issue: "cover", error: coverError };
   for (const n of Object.keys(covers)) {
     if (!String(formData.get(`ws${n}Title`) ?? "").trim()) {
-      return { error: `Add a title for work sample ${n} or remove its cover.` };
+      return { issue: "cover", error: `Add a title for work sample ${n} or remove its cover.` };
     }
   }
   const workSamples = [1, 2, 3]
@@ -286,7 +311,7 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
     // Every problem, not just the first: fixing one and being told about the
     // next is what makes a form feel broken.
     const problems = [...new Set(parsed.error.issues.map((i) => i.message))];
-    return { error: problems.join(" ") };
+    return { issue: "validation", error: problems.join(" ") };
   }
 
   const d = parsed.data;
@@ -311,72 +336,101 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
 
   let creativeId = "";
   try {
-    const created = await db.creative.create({
-      data: {
-        slug,
-        userId: session.userId,
-        firstName: d.firstName,
-        lastName: d.lastName,
-        pronouns: opt(d.pronouns),
-        email: d.email,
-        phone: opt(d.phone),
-        address: opt(d.address),
-        location: opt(d.location),
-        bio: d.bio,
-        headshot: d.headshotLink,
-        previousCollaborators: opt(d.previousCollaborators),
-        unionMemberships: opt(d.unionMemberships),
-        education: opt(d.education),
-        pccGoals: opt(d.pccGoals),
-        experienceLevel: shortExperienceLevel(d.experienceLevel),
-        notableAchievements: opt(d.notableAchievements),
-        website: optUrl(d.website),
-        imdb: opt(d.imdb),
-        instagram: opt(d.instagram),
-        linkedin: opt(d.linkedin),
-        vimeo: opt(d.vimeo),
-        rateStructure: opt(d.rateStructure),
-        rateRange,
-        ratePublic: d.ratePublic === "yes",
-        availability: opt(d.availability),
-        travel: opt(d.travel),
-        languages: [
-          ...languagesCheck,
-          ...(d.languages ? d.languages.split(",").map((l) => l.trim()).filter(Boolean) : []),
-        ],
-        specialSkills: opt(d.specialSkills),
-        yearsExperience: opt(d.yearsExperience),
-        completedProjects: opt(d.completedProjects),
-        equipment: opt(d.equipment),
-        collaborationPreferences: opt(d.collaborationPreferences),
-        references: opt(d.references),
-        additionalNotes: opt(d.additionalNotes),
-        howHeard: opt(d.howHeard),
-        referralName: opt(d.referralName),
-        promoConsent: d.consentPromo === "on",
-        roles: allRoles,
-        mediums: allMediums,
-        preferredProjectTypes,
-        workSamples: workSamples.length > 0 ? workSamples : undefined,
-      },
-    });
-    creativeId = created.id;
-  } catch (error) {
+    const data = {
+      slug,
+      userId: session.userId,
+      firstName: d.firstName,
+      lastName: d.lastName,
+      pronouns: opt(d.pronouns),
+      email: d.email,
+      phone: opt(d.phone),
+      address: opt(d.address),
+      location: opt(d.location),
+      bio: d.bio,
+      headshot: d.headshotLink,
+      previousCollaborators: opt(d.previousCollaborators),
+      unionMemberships: opt(d.unionMemberships),
+      education: opt(d.education),
+      pccGoals: opt(d.pccGoals),
+      experienceLevel: shortExperienceLevel(d.experienceLevel),
+      notableAchievements: opt(d.notableAchievements),
+      website: optUrl(d.website),
+      imdb: opt(d.imdb),
+      instagram: opt(d.instagram),
+      linkedin: opt(d.linkedin),
+      vimeo: opt(d.vimeo),
+      rateStructure: opt(d.rateStructure),
+      rateRange,
+      ratePublic: d.ratePublic === "yes",
+      availability: opt(d.availability),
+      travel: opt(d.travel),
+      languages: [
+        ...languagesCheck,
+        ...(d.languages ? d.languages.split(",").map((l) => l.trim()).filter(Boolean) : []),
+      ],
+      specialSkills: opt(d.specialSkills),
+      yearsExperience: opt(d.yearsExperience),
+      completedProjects: opt(d.completedProjects),
+      equipment: opt(d.equipment),
+      collaborationPreferences: opt(d.collaborationPreferences),
+      references: opt(d.references),
+      additionalNotes: opt(d.additionalNotes),
+      howHeard: opt(d.howHeard),
+      referralName: opt(d.referralName),
+      promoConsent: d.consentPromo === "on",
+      roles: allRoles,
+      mediums: allMediums,
+      preferredProjectTypes,
+      workSamples: workSamples.length > 0 ? workSamples : undefined,
+    };
+    if (assisted) {
+      const { actor, id, updatedAt, userId, email } = assisted;
+      // Match autosave's lock order. A concurrent edit, duplicate or failed
+      // audit write rolls back the entire operation, including draft removal.
+      const created = await db.$transaction(async tx => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+        if (await tx.creative.findFirst({
+          where: { OR: [{ userId }, { email: { equals: email, mode: "insensitive" } }] },
+          select: { id: true },
+        })) return null;
+        const removed = await tx.enrollmentDraft.deleteMany({
+          where: { id, userId, updatedAt, user: { email } },
+        });
+        if (removed.count !== 1) return null;
+        const row = await tx.creative.create({
+          data: { ...data, status: "PENDING", locationEntries: {
+            create: locations.map((value, position) => ({ value, position })),
+          } },
+          select: { id: true },
+        });
+        await tx.securityEvent.create({ data: { actor, operation: "submittedApplicationForApplicant", target: row.id } });
+        return row;
+      });
+      if (!created) return { error: stale + " Check existing applications for this email." };
+      creativeId = created.id;
+    } else {
+      const created = await db.creative.create({ data });
+      creativeId = created.id;
+    }
+  } catch {
     // Previously this threw straight through, which surfaces to the applicant
     // as a submit that does nothing at all. Tell them plainly, and leave the
     // draft intact so nothing they typed is lost.
-    console.error("[enroll] rejected: database write failed", error);
+    console.error("[enroll] rejected: database write failed");
+    if (assisted) return { error: "Submission failed. Refresh Application progress and check the draft before retrying." };
     return {
+      issue: "database",
       error:
         "Something went wrong saving your application on our side — nothing you typed has been lost. Please try again in a moment, and email pcc@aneesatalks.com if it keeps happening.",
     };
   }
 
-  try {
-    const locationsSaved = await saveCreativeLocations(creativeId, locations);
-    if (!locationsSaved) await db.creative.update({ where: { id: creativeId }, data: { location: locations.join(" · ") || null } });
+  if (!assisted) {
+    try {
+      const locationsSaved = await saveCreativeLocations(creativeId, locations);
+      if (!locationsSaved) await db.creative.update({ where: { id: creativeId }, data: { location: locations.join(" · ") || null } });
+    } catch (error) { console.error("[enroll] could not save secondary locations", error); }
   }
-  catch (error) { console.error("[enroll] could not save secondary locations", error); }
 
   await sendEnrollmentNotification({
     firstName: d.firstName,
@@ -392,9 +446,9 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
   }).catch(console.error);
 
   // The application is filed, so any saved draft is spent.
-  await discardEnrollmentDraft().catch(console.error);
+  if (!assisted) await db.enrollmentDraft.deleteMany({ where: { userId: session.userId } }).catch(console.error);
 
   // Saved. The caller redirects — doing it here would throw through the
   // wrapper's catch and be reported to the applicant as a failure.
-  return null;
+  return { creativeId };
 }

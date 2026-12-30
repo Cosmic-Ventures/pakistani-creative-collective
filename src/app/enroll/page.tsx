@@ -69,12 +69,13 @@ export default async function EnrollPage() {
       </p>
       <p className="text-black/50 text-sm mb-10">
         This form takes approximately 10–15 minutes. Only a few fields are required — you can leave
-        the rest blank and still apply. Use “Save progress” at any point to finish it later.
+        the rest blank and still apply. Your answers save automatically to your account. Wait for “All changes saved” before closing this tab.
       </p>
       <EnrollForm
         initialDraft={draft?.data ?? null}
         draftSavedAt={draft?.savedAt ?? null}
-        canSaveProgress
+        owner={session.userId}
+        key={session.userId}
       />
     </div>
   );

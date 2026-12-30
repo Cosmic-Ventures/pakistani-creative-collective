@@ -2,14 +2,15 @@
 
 import SampleCover from "./SampleCover";
 
-import { useState, useRef, useEffect, useTransition } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useActionState } from "react";
 import {
   enrollAction,
   reportEnrollmentBlockers,
   type EnrollResult,
 } from "@/lib/enroll-action";
-import { saveEnrollmentDraft, discardEnrollmentDraft } from "@/lib/enroll-draft-actions";
+import { readPending, useEnrollmentDraft } from "./useEnrollmentDraft";
+import { STEPS, stepIndex, type Issue } from "@/lib/enrollment-progress";
 import { withSubmitFallback } from "@/lib/submit-fallback";
 import { HeadshotUpload } from "@/components/HeadshotUpload";
 import LocationPicker from "@/components/LocationPicker";
@@ -27,14 +28,6 @@ import {
   TRAVEL_OPTIONS,
   REFERRAL_TRIGGER,
 } from "@/lib/enroll-constants";
-
-const STEPS = [
-  "Personal / Basic Info",
-  "Skills & Experience",
-  "Work Samples / Portfolio",
-  "Additional Questions",
-  "Review & Submit",
-];
 
 function Section({ title, children, dark }: { title: string; children: React.ReactNode; dark?: boolean }) {
   return (
@@ -476,21 +469,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export type EnrollFormProps = {
   initialDraft?: Record<string, unknown> | null;
   draftSavedAt?: string | null;
-  canSaveProgress?: boolean;
-};
-
-type Snapshot = {
-  values: Values;
-  roles: string[];
-  mediums: string[];
-  preferredProjectTypes: string[];
-  languagesCheck: string[];
-  collaborationPreferences: string[];
-  consents: boolean[];
-  promoConsent: boolean;
-  availabilityRanges: DateRange[];
-  wsRoles: Record<string, string[]>;
-  wsRoleOther: Record<string, string>;
+  owner: string;
 };
 
 function asRecord(v: unknown): Record<string, unknown> {
@@ -500,19 +479,38 @@ function asStringArray(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 }
 
-export default function EnrollForm({
-  initialDraft = null,
-  draftSavedAt = null,
-  canSaveProgress = false,
-}: EnrollFormProps) {
+export default function EnrollForm(props: EnrollFormProps) {
+  const [pending, setPending] = useState<Record<string, unknown> | null>();
+  useEffect(() => {
+    const data = readPending(props.owner, props.draftSavedAt ?? null, props.initialDraft?.revision);
+    queueMicrotask(() => setPending(data));
+  }, [props.owner, props.draftSavedAt, props.initialDraft]);
+  if (pending === undefined) return <p>Loading your application…</p>;
+  return <Application {...props} initialDraft={pending ?? props.initialDraft} recovered={!!pending} />;
+}
+
+function Application({
+  initialDraft = null, draftSavedAt = null, owner, recovered,
+}: EnrollFormProps & { recovered: boolean }) {
   // Last line of defence against a submit that appears to do nothing: if the
   // call rejects before any result comes back (connection dropped, body over the
   // limit, anything unforeseen), useActionState would leave `state` untouched
   // and the form would render no banner at all. See withSubmitFallback.
   const [state, formAction, pending] = useActionState<EnrollResult | null, FormData>(
     withSubmitFallback<EnrollResult | null>(
-      enrollAction,
+      async (previous, data) => {
+        try {
+          return await enrollAction(previous, data);
+        } catch (error) {
+          if ((error as { digest?: string })?.digest?.startsWith("NEXT_REDIRECT") &&
+              String((error as { digest: string }).digest).includes("/enroll/success")) {
+            try { sessionStorage.removeItem("pcc:enroll:" + owner); } catch { /* storage disabled */ }
+          }
+          throw error;
+        }
+      },
       {
+        issue: "connection",
         error:
           "We couldn't reach the server to submit your application — nothing you typed has been lost. " +
           "Check your connection and press Submit again. If your headshot is very large, try a smaller photo. " +
@@ -558,17 +556,23 @@ export default function EnrollForm({
     3: String(asRecord(d.wsRoleOther)["3"] ?? ""),
   });
 
-  const [step, setStep] = useState(0);
+  const [locations, setLocations] = useState<string[]>(() =>
+    Array.isArray(d.locations) ? asStringArray(d.locations) : values.location ? [values.location] : []);
+  const [step, setStep] = useState(stepIndex(d.step) ?? 0);
+  const [incident, setIncident] = useState(asRecord(d.incident));
+  const report = useCallback((issue: Issue, fields: string[] = []) => {
+    setIncident(previous => previous.issue === issue && (issue === "save" || issue === "session")
+      ? previous : { issue, fields, at: new Date().toISOString(), step });
+  }, [step]);
   const [lastError, setLastError] = useState<string | null>(null);
   const [showMissing, setShowMissing] = useState(false);
 
-  const [savedAt, setSavedAt] = useState<string | null>(draftSavedAt);
-  const [saveMessage, setSaveMessage] = useState<string | null>(null);
-  const [saving, startSaving] = useTransition();
-
+  const [handled, setHandled] = useState<EnrollResult | null>(null);
   // Sanctioned "derive during render" pattern (AGENTS.md gotcha #6) rather than
   // a useEffect: surface a server-side error where the applicant can see it.
-  if (state && "error" in state && state.error !== lastError) {
+  if (state && "error" in state && state !== handled) {
+    setHandled(state);
+    report(state.issue ?? "validation");
     setLastError(state.error);
     setShowMissing(true);
     setStep(0);
@@ -642,42 +646,21 @@ export default function EnrollForm({
     });
   }
 
-  function snapshot(): Snapshot {
-    return {
-      values,
-      roles,
-      mediums,
-      preferredProjectTypes,
-      languagesCheck,
-      collaborationPreferences,
-      consents,
-      promoConsent,
-      availabilityRanges,
-      wsRoles: { "1": wsRoles[1], "2": wsRoles[2], "3": wsRoles[3] },
-      wsRoleOther: { "1": wsRoleOther[1], "2": wsRoleOther[2], "3": wsRoleOther[3] },
-    };
-  }
-
-  function handleSaveProgress() {
-    setSaveMessage(null);
-    startSaving(async () => {
-      const result = await saveEnrollmentDraft(snapshot() as unknown as Record<string, unknown>);
-      if (result.ok) {
-        setSavedAt(result.savedAt);
-        setSaveMessage("Progress saved — you can close this page and finish later.");
-      } else {
-        setSaveMessage(result.error);
-      }
-    });
-  }
-
-  function handleDiscardDraft() {
-    startSaving(async () => {
-      await discardEnrollmentDraft();
-      setSavedAt(null);
-      setSaveMessage("Saved draft discarded.");
-    });
-  }
+  // Browsing the steps alone should not put someone on the draft reminder list.
+  const hasInput = draftSavedAt || recovered || incident.issue || roles.length || mediums.length ||
+    preferredProjectTypes.length || languagesCheck.length || collaborationPreferences.length ||
+    consents.some(Boolean) || promoConsent || locations.length ||
+    availabilityRanges.some(range => range.start || range.end) ||
+    Object.values(wsRoles).some(list => list.length) || Object.values(wsRoleOther).some(Boolean) ||
+    Object.entries(values).some(([key, value]) => value &&
+      !(key === "rateCurrency" && value === "USD") && !(key === "ratePublic" && value === "no"));
+  const snapshot = JSON.stringify({
+    values, roles, mediums, preferredProjectTypes, languagesCheck, collaborationPreferences,
+    consents, promoConsent, availabilityRanges, wsRoles, wsRoleOther, locations, step: hasInput ? step : 0,
+    incident, missing: problems.map(problem => problem.field),
+  });
+  const { savedAt, saving, save, discard, warning, message } =
+    useEnrollmentDraft(owner, draftSavedAt, recovered, snapshot, report);
 
   // Steps are always rendered and merely hidden when inactive. Unmounting the
   // inactive ones removed their inputs from the DOM, so the FormData built on
@@ -707,6 +690,10 @@ export default function EnrollForm({
     // whichever field happens to carry one next. Disable it for the form,
     // not field by field.
     <form action={formAction} noValidate className="application-form bg-white rounded-3xl p-6 sm:p-10">
+      <input type="hidden" name="draftOwner" value={owner} />
+      {recovered && <p className="mb-3">Recovered changes from this tab.</p>}
+      <p role="status" className="text-sm text-brand-green mb-3">{message}</p>
+      {warning && <p role="alert" className="sticky top-16 z-20 rounded-xl bg-red-50 p-3 text-sm text-red-800">{warning}</p>}
       {lastError && (
         <div
           id="enroll-server-error"
@@ -720,10 +707,10 @@ export default function EnrollForm({
 
       {savedAt && (
         <p className="text-sm text-brand-green bg-brand-mint/20 border border-brand-mint rounded-lg px-4 py-2 mb-6 flex flex-wrap items-center justify-between gap-2">
-          <span>Draft restored — last saved {new Date(savedAt).toLocaleString()}.</span>
+          <span>Last saved {new Date(savedAt).toLocaleString()}.</span>
           <button
             type="button"
-            onClick={handleDiscardDraft}
+            disabled={saving || pending} onClick={discard}
             className="text-xs font-semibold underline underline-offset-2 hover:no-underline"
           >
             Discard draft
@@ -773,7 +760,7 @@ export default function EnrollForm({
             values={values}
             update={update}
           />
-          <LocationPicker initial={asStringArray(d.locations).length ? asStringArray(d.locations) : values.location ? [values.location] : []} />
+          <LocationPicker initial={locations} onChange={setLocations} />
           <SelectField name="howHeard" label="How did you hear about the PCC?" options={HOW_HEARD} values={values} update={update} />
           {values.howHeard === REFERRAL_TRIGGER && (
             <TextField
@@ -1116,24 +1103,10 @@ export default function EnrollForm({
         </button>
 
         <div className="flex items-center gap-3 ml-auto">
-          {canSaveProgress ? (
-            <button
-              type="button"
-              onClick={handleSaveProgress}
-              disabled={saving}
-              className="text-sm font-semibold text-brand-green border border-brand-green/30 hover:bg-brand-green/5 disabled:opacity-50 px-5 py-2.5 rounded-full transition-colors"
-            >
-              {saving ? "Saving…" : "Save progress"}
-            </button>
-          ) : (
-            <a
-              href="/auth/signin?next=/enroll"
-              className="text-sm text-black/50 hover:text-black underline underline-offset-2"
-            >
-              Sign in to save your progress
-            </a>
-          )}
-
+          <button type="button" onClick={save} disabled={saving || pending}
+            className="text-sm font-semibold text-brand-green border border-brand-green/30 hover:bg-brand-green/5 disabled:opacity-50 px-5 py-2.5 rounded-full transition-colors">
+            {saving ? "Saving…" : "Save progress"}
+          </button>
           {step < STEPS.length - 1 ? (
             <button
               type="button"
@@ -1147,7 +1120,9 @@ export default function EnrollForm({
               type="button"
               onClick={() => {
                 setShowMissing(true);
-                void reportEnrollmentBlockers(problems.map((problem) => problem.field));
+                const missing = problems.map(problem => problem.field);
+                report("blocked", missing);
+                void reportEnrollmentBlockers(missing).catch(() => {});
                 goToProblem(problems[0]);
               }}
               className="bg-brand-green hover:bg-brand-green/90 text-brand-cream font-semibold px-8 py-3 rounded-full transition-colors text-sm"
@@ -1166,9 +1141,7 @@ export default function EnrollForm({
         </div>
       </div>
 
-      {saveMessage && (
-        <p className="text-sm text-brand-green mt-4 text-right">{saveMessage}</p>
-      )}
+      <p className="text-sm text-brand-green mt-4 text-right">{warning || message}</p>
     </form>
   );
 }
