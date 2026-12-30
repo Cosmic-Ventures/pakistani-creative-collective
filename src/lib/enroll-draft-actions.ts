@@ -4,55 +4,57 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { getSession } from "./session";
 
-/**
- * Save/resume support for the enrollment application (08/08 client round).
- * Available to any signed-in account, free or paid — being listed in the
- * directory is free, so gating drafts behind a subscription would defeat the
- * point.
- *
- * Anonymous applicants aren't rejected, they simply get no draft: the form
- * still works end to end without an account, it just can't offer to save.
- */
+export type EnrollDraft = { savedAt: string; data: Record<string, unknown> };
+export type SaveDraftResult = { ok: true; savedAt: string } |
+  { ok: false; reason: "session" | "conflict" | "save" };
 
-export type EnrollDraft = {
-  savedAt: string;
-  data: Record<string, unknown>;
-};
-
-export type SaveDraftResult = { ok: true; savedAt: string } | { ok: false; error: string };
-
-export async function saveEnrollmentDraft(data: Record<string, unknown>): Promise<SaveDraftResult> {
+export async function saveEnrollmentDraft(
+  data: Record<string, unknown>, owner: string, expected: string | null, uncertainRevision = ""
+): Promise<SaveDraftResult> {
   const session = await getSession();
-  if (!session) {
-    return { ok: false, error: "Sign in to save your progress and come back later." };
-  }
-
+  if (!session || session.userId !== owner) return { ok: false, reason: "session" };
+  const userId = session.userId;
   const payload = data as Prisma.InputJsonValue;
-  const draft = await db.enrollmentDraft.upsert({
-    where: { userId: session.userId },
-    create: { userId: session.userId, data: payload },
-    update: { data: payload },
-  });
-
-  return { ok: true, savedAt: draft.updatedAt.toISOString() };
+  try {
+    return await db.$transaction(async (tx): Promise<SaveDraftResult> => {
+      // Serialize against listing creation (which references the same user).
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      if (await tx.creative.findUnique({ where: { userId }, select: { id: true } })) {
+        return { ok: false, reason: "conflict" };
+      }
+      const current = await tx.enrollmentDraft.findUnique({ where: { userId }, select: { updatedAt: true } });
+      if ((current?.updatedAt.toISOString() ?? null) !== expected) {
+        const ownRetry = current && uncertainRevision && await tx.enrollmentDraft.findFirst({
+          where: { userId, data: { path: ["revision"], equals: uncertainRevision } },
+          select: { id: true },
+        });
+        if (!ownRetry) return { ok: false, reason: "conflict" };
+      }
+      const updatedAt = new Date(Math.max(Date.now(), (current?.updatedAt.getTime() ?? 0) + 1));
+      await tx.enrollmentDraft.upsert({
+        where: { userId }, create: { userId, data: payload, updatedAt },
+        update: { data: payload, updatedAt }, select: { id: true },
+      });
+      return { ok: true, savedAt: updatedAt.toISOString() };
+    });
+  } catch {
+    console.warn("[enroll] draft save failed");
+    return { ok: false, reason: "save" };
+  }
 }
 
 export async function loadEnrollmentDraft(): Promise<EnrollDraft | null> {
   const session = await getSession();
   if (!session) return null;
-
   const draft = await db.enrollmentDraft.findUnique({ where: { userId: session.userId } });
-  if (!draft) return null;
-
-  return {
-    savedAt: draft.updatedAt.toISOString(),
-    data: (draft.data ?? {}) as Record<string, unknown>,
-  };
+  return draft && { savedAt: draft.updatedAt.toISOString(), data: draft.data as Record<string, unknown> };
 }
 
-export async function discardEnrollmentDraft(): Promise<void> {
+export async function discardEnrollmentDraft(owner: string, expected: string) {
   const session = await getSession();
-  if (!session) return;
-  // deleteMany, not delete: no-ops instead of throwing when there's no draft.
-  await db.enrollmentDraft.deleteMany({ where: { userId: session.userId } });
+  if (!session || session.userId !== owner || !expected) return false;
+  const result = await db.enrollmentDraft.deleteMany({
+    where: { userId: owner, updatedAt: new Date(expected) },
+  });
+  return result.count === 1;
 }

@@ -1,17 +1,15 @@
 import sharp from "sharp";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { dbMock, redirectMock, sendEnrollmentNotificationMock, discardEnrollmentDraftMock, getSessionMock } = vi.hoisted(() => ({
-  dbMock: { creative: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() }, creativeLocation: { deleteMany: vi.fn(), createMany: vi.fn() }, $transaction: vi.fn() },
+const { dbMock, redirectMock, sendEnrollmentNotificationMock, getSessionMock } = vi.hoisted(() => ({
+  dbMock: { enrollmentDraft: { deleteMany: vi.fn(async () => ({ count: 1 })) }, creative: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() }, creativeLocation: { deleteMany: vi.fn(), createMany: vi.fn() }, $transaction: vi.fn() },
   redirectMock: vi.fn(),
   sendEnrollmentNotificationMock: vi.fn(async () => {}),
-  discardEnrollmentDraftMock: vi.fn(async () => {}),
   getSessionMock: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({ db: dbMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/email", () => ({ sendEnrollmentNotification: sendEnrollmentNotificationMock }));
-vi.mock("@/lib/enroll-draft-actions", () => ({ discardEnrollmentDraft: discardEnrollmentDraftMock }));
 vi.mock("@/lib/session", () => ({ getSession: getSessionMock }));
 
 import { enrollAction, reportEnrollmentBlockers } from "@/lib/enroll-action";
@@ -56,7 +54,7 @@ describe("enrollAction", () => {
     // Asserted on intent, not on the exact sentence: what matters is that the
     // applicant is told their sign-in is the problem and that nothing was
     // written, not the wording, which is copy we tune.
-    expect(result).toEqual({ error: expect.stringMatching(/sign.?in/i) });
+    expect(result).toMatchObject({ error: expect.stringMatching(/sign.?in/i) });
     expect(dbMock.creative.create).not.toHaveBeenCalled();
   });
 
@@ -75,7 +73,7 @@ describe("enrollAction", () => {
       })
     );
 
-    expect(result).toEqual({ error: expect.stringMatching(/already has an application/i) });
+    expect(result).toMatchObject({ error: expect.stringMatching(/already has an application/i) });
     expect(dbMock.creative.create).not.toHaveBeenCalled();
   });
 
@@ -97,9 +95,9 @@ describe("enrollAction", () => {
       })
     );
 
-    expect(result).toEqual({ error: expect.stringContaining("nothing you typed has been lost") });
+    expect(result).toMatchObject({ error: expect.stringContaining("nothing you typed has been lost") });
     // The draft is deliberately left alone so they can retry.
-    expect(discardEnrollmentDraftMock).not.toHaveBeenCalled();
+    expect(dbMock.enrollmentDraft.deleteMany).not.toHaveBeenCalled();
     expect(redirectMock).not.toHaveBeenCalled();
   });
 
@@ -138,7 +136,7 @@ describe("enrollAction", () => {
         availability: "Available now",
       })
     );
-    expect(result).toEqual({ error: expect.stringContaining("100 characters") });
+    expect(result).toMatchObject({ error: expect.stringContaining("100 characters") });
     expect(dbMock.creative.create).not.toHaveBeenCalled();
   });
 
@@ -155,7 +153,7 @@ describe("enrollAction", () => {
         availability: "Available now",
       })
     );
-    expect(result).toEqual({ error: expect.stringContaining("experience level") });
+    expect(result).toMatchObject({ error: expect.stringContaining("experience level") });
   });
 
   it("creates a creative with a unique slug and notifies on success", async () => {
@@ -208,7 +206,7 @@ describe("enrollAction", () => {
         experienceLevel: "Established",
       })
     );
-    expect(discardEnrollmentDraftMock).toHaveBeenCalled();
+    expect(dbMock.enrollmentDraft.deleteMany).toHaveBeenCalled();
     expect(redirectMock).toHaveBeenCalledWith("/enroll/success");
   });
 
@@ -480,8 +478,8 @@ describe("enrollAction never fails silently", () => {
       bio: LONG_BIO,
       experienceLevel: "Established (5-8 years)",
     }));
-    expect(result).toEqual({ error: expect.stringMatching(/went wrong/i) });
-    expect(result).toEqual({ error: expect.stringContaining("pcc@aneesatalks.com") });
+    expect(result).toMatchObject({ error: expect.stringMatching(/went wrong/i) });
+    expect(result).toMatchObject({ error: expect.stringContaining("pcc@aneesatalks.com") });
     expect(dbMock.creative.create).not.toHaveBeenCalled();
   });
 
@@ -496,7 +494,7 @@ describe("enrollAction never fails silently", () => {
       bio: LONG_BIO,
       experienceLevel: "Established (5-8 years)",
     }));
-    expect(result).toEqual({ error: expect.stringMatching(/went wrong/i) });
+    expect(result).toMatchObject({ error: expect.stringMatching(/went wrong/i) });
   });
 
   it("never returns undefined or null — there is always something to show", async () => {

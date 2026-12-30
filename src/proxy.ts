@@ -29,6 +29,10 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // Let the enrollment action return an expired-session message in place.
+  // Redirecting the POST would navigate away from unsaved answers.
+  if (pathname === "/enroll" && req.method === "POST") return NextResponse.next();
+
   if (SIGNED_IN_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`)) && !identity) {
     return NextResponse.redirect(new URL("/auth/signin?next=" + encodeURIComponent(returnTo), req.url));
   }

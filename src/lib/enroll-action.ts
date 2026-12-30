@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "./db";
 import { sendEnrollmentNotification } from "./email";
 import { shortExperienceLevel } from "./experience-levels";
-import { discardEnrollmentDraft } from "./enroll-draft-actions";
+import type { Issue } from "./enrollment-progress";
 import { getSession } from "./session";
 import { saveCreativeLocations } from "./creative-locations";
 
@@ -119,7 +119,7 @@ const EnrollSchema = z.object({
   consentPromo: z.string().optional(),
 });
 
-export type EnrollResult = { error: string } | { success: true };
+export type EnrollResult = { error: string; issue?: Issue } | { success: true };
 
 const ENROLLMENT_BLOCKER_FIELDS = new Set([
   "firstName",
@@ -176,9 +176,10 @@ export async function enrollAction(
   let failure: EnrollResult | null;
   try {
     failure = await attemptEnrollment(formData);
-  } catch (error) {
-    console.error("[enroll] rejected: unexpected failure", error);
+  } catch {
+    console.error("[enroll] rejected: unexpected failure");
     return {
+      issue: "server",
       error:
         "Something went wrong on our side and your application wasn't saved — nothing you typed has been lost. " +
         "Please try again in a moment, and email pcc@aneesatalks.com if it keeps happening.",
@@ -196,7 +197,7 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
   // a POST endpoint reachable on its own — this is the check that actually
   // holds.
   const session = await getSession();
-  if (!session) {
+  if (!session || (formData.has("draftOwner") && formData.get("draftOwner") !== session.userId)) {
     // 09/01: an applicant hit a submit that "did nothing". The POST reached us
     // and returned an error result, but nothing was written anywhere, so there
     // was no way to tell which of these early returns fired. Every one of them
@@ -204,6 +205,7 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
     // Vercel logs alone, instead of by inference from an empty database.
     console.error("[enroll] rejected: no session on submit");
     return {
+      issue: "session",
       error:
         "Your sign-in seems to have expired. Open this page in a new tab, sign in again, and your saved progress will be waiting.",
     };
@@ -215,10 +217,10 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
     if (!Array.isArray(value)) throw new Error("invalid locations");
     locations = [...new Set(value.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))];
   } catch {
-    return { error: "Choose your locations from the searchable city list and try again." };
+    return { issue: "locations", error: "Choose your locations from the searchable city list and try again." };
   }
   if (locations.length > 3 || locations.some((x) => !x.includes(",") || x.length > 160)) {
-    return { error: "Choose up to three city and country locations from the list." };
+    return { issue: "locations", error: "Choose up to three city and country locations from the list." };
   }
   formData.set("location", locations[0] ?? "");
 
@@ -254,10 +256,10 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
   const allMediums = [...mediums, ...mediumsOtherRaw.split(",").map((m) => m.trim()).filter(Boolean)];
 
   const covers = await readCovers(formData).catch(() => null);
-  if (!covers) return { error: coverError };
+  if (!covers) return { issue: "cover", error: coverError };
   for (const n of Object.keys(covers)) {
     if (!String(formData.get(`ws${n}Title`) ?? "").trim()) {
-      return { error: `Add a title for work sample ${n} or remove its cover.` };
+      return { issue: "cover", error: `Add a title for work sample ${n} or remove its cover.` };
     }
   }
   const workSamples = [1, 2, 3]
@@ -286,7 +288,7 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
     // Every problem, not just the first: fixing one and being told about the
     // next is what makes a form feel broken.
     const problems = [...new Set(parsed.error.issues.map((i) => i.message))];
-    return { error: problems.join(" ") };
+    return { issue: "validation", error: problems.join(" ") };
   }
 
   const d = parsed.data;
@@ -361,12 +363,13 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
       },
     });
     creativeId = created.id;
-  } catch (error) {
+  } catch {
     // Previously this threw straight through, which surfaces to the applicant
     // as a submit that does nothing at all. Tell them plainly, and leave the
     // draft intact so nothing they typed is lost.
-    console.error("[enroll] rejected: database write failed", error);
+    console.error("[enroll] rejected: database write failed");
     return {
+      issue: "database",
       error:
         "Something went wrong saving your application on our side — nothing you typed has been lost. Please try again in a moment, and email pcc@aneesatalks.com if it keeps happening.",
     };
@@ -392,7 +395,7 @@ async function attemptEnrollment(formData: FormData): Promise<EnrollResult | nul
   }).catch(console.error);
 
   // The application is filed, so any saved draft is spent.
-  await discardEnrollmentDraft().catch(console.error);
+  await db.enrollmentDraft.deleteMany({ where: { userId: session.userId } }).catch(console.error);
 
   // Saved. The caller redirects — doing it here would throw through the
   // wrapper's catch and be reported to the applicant as a failure.
