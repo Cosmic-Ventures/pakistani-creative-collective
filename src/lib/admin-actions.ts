@@ -1,5 +1,6 @@
 "use server";
 
+import { revisionOf } from "./application-revision";
 import { readCovers } from "./sample-cover";
 
 import { revalidatePath } from "next/cache";
@@ -43,13 +44,23 @@ export async function updateAdminNotes(creativeId: string, notes: string) {
   revalidatePath("/admin/applications");
 }
 
-// Third action alongside Accept/Reject: send the applicant their revision note
-// and an instruction to reapply, per the client's feedback-doc request.
+// Open one revision round on the original application.
 export async function flagCreativeForReview(creativeId: string, note: string) {
   await requireAdmin("flagCreativeForReview", creativeId);
-  const creative = await db.creative.update({
-    where: { id: creativeId },
-    data: { status: "FLAGGED", adminNotes: note },
+  if (!note.trim()) return;
+  const creative = await db.$transaction(async tx => {
+    const row = await tx.creative.update({
+      where: { id: creativeId, status: "PENDING" },
+      data: { status: "FLAGGED" },
+      select: { id: true, updatedAt: true, firstName: true, email: true, userId: true },
+    });
+    if (!row.userId) throw new Error("An account is required to request edits.");
+    // Only this message goes to the applicant. Internal admin notes stay private.
+    const data = { revisionOf: revisionOf(row), reviewNote: note.trim() };
+    await tx.enrollmentDraft.upsert({
+      where: { userId: row.userId }, create: { userId: row.userId, data }, update: { data },
+    });
+    return row;
   });
   await sendRevisionRequestEmail(creative.firstName, creative.email, note).catch(console.error);
   revalidatePath("/admin/applications");

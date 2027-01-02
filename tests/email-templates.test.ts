@@ -32,7 +32,7 @@ describe("email template registry", () => {
   it("signs off every email, whatever the body says", () => {
     for (const def of EMAIL_TEMPLATES) {
       const { html } = renderTemplate(def, { ...defaultContent(def), body: "Hello." }, sampleValues(def));
-      expect(html, def.key).toContain("Aneesa Talks");
+      expect(html, def.key).toContain("<strong>— The PCC Team 🇵🇰</strong>");
     }
   });
 });
@@ -107,7 +107,7 @@ describe("template escaping", () => {
 
   it("leaves the subject as plain text", () => {
     const { subject } = render("application-received", { firstName: "Sara" });
-    expect(subject).toBe("PCC — We received your application");
+    expect(subject).toBe("We’ve received your application to the PCC");
   });
 });
 
@@ -122,5 +122,26 @@ describe("unknownVariables", () => {
 
   it("accepts the global siteUrl in any template", () => {
     expect(unknownVariables(def, { subject: "s", preheader: "", body: "See {{siteUrl}}" })).toEqual([]);
+  });
+});
+
+describe("member journeys", () => {
+  it("welcomes the approved creative with one linked tutorial and a personal profile", () => {
+    const profileUrl = "https://example.test/directory/samira";
+    const { html, subject } = render("application-approved", { profileUrl });
+    expect(subject).toMatch(/^Welcome to the PCC!/);
+    expect(html).toContain("private preview");
+    expect(html).toContain('/#tutorial"><img');
+    expect(html).toContain('alt="Watch the tutorial"');
+    expect(html).toContain(`href="${profileUrl}"`);
+    expect(html).not.toContain("sara-khan");
+  });
+
+  it("directs requested changes to the existing application and confirms receipt separately", () => {
+    const { html } = render("application-revision", { note: "Add your reel" });
+    expect(html).toContain("Add your reel");
+    expect(html).toContain('/enroll"');
+    expect(html).toContain("Resubmit for review");
+    expect(render("application-resubmitted").html).toContain("back in review");
   });
 });

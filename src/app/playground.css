@@ -17,7 +17,7 @@ main :is(.rounded-3xl,.rounded-xl.bg-white,.rounded-2xl.bg-white):not(button,inp
 .intro h1.font-heading{font-size:clamp(44px,5.25vw,76px);line-height:1; text-wrap:balance}
 .intro > p{margin:20px auto 0;text-wrap:balance;line-height:1.45}
 .intro h1 span{color:var(--mint)}
-.intro a:first-child{background:var(--mint);box-shadow:var(--lift);border:2px solid var(--ink)}
+.intro a:first-child,.intro .tutorial-trigger{background:var(--mint);box-shadow:var(--lift);border:2px solid var(--ink)}
 .wings{display:grid;gap:16px;min-width:0}
 .artwork,.person{position:relative;display:block;border:2px solid var(--ink);border-radius:24px;overflow:hidden;box-shadow:var(--lift);transition:transform .2s;min-width:0;width:100%}
 .artwork:hover,.person:hover{transform:translateY(-4px)}
@@ -55,7 +55,7 @@ main :is(.rounded-3xl,.rounded-xl.bg-white,.rounded-2xl.bg-white):not(button,inp
 &>header>div{height:66px}
 &>header img{height:44px}
 }
-.intro a:first-child{color:var(--deep)}
+.intro a:first-child,.intro .tutorial-trigger{color:var(--deep)}
 .members .pickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .members .pickers>*{width:100%;min-width:0;border-radius:18px}
 .person span{font-weight:600}
@@ -355,3 +355,7 @@ main form.application-form .grid:has(>div>ul) li{overflow-wrap:anywhere}
 }
 }
 }
+
+.home .tutorial-player{width:min(92vw,960px,125dvh);background:var(--deep);color:var(--cream)}
+.home .tutorial-player button{background:var(--mint);color:var(--deep)}
+.home .tutorial-player #tutorial-title::after{display:none}

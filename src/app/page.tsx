@@ -1,3 +1,4 @@
+import Tutorial from "@/components/Tutorial";
 import { Artwork } from "./Artwork";
 import Link from "next/link";
 import Logo from "@/components/Logo";
@@ -87,6 +88,7 @@ export default async function Home() {
                   Apply to Join
                 </Link>
               )}
+              <Tutorial />
               {HOMEPAGE_CTAS.applyToJoin && (
                 <ApplicationPreview className="text-brand-cream/90 hover:text-brand-cream font-semibold px-4 py-3 underline underline-offset-4 decoration-brand-cream/40 hover:decoration-brand-cream transition-colors" />
               )}

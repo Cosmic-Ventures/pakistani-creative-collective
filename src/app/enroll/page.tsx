@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import EnrollForm from "@/components/EnrollForm";
 import { getSession } from "@/lib/session";
+import { applicationAnswers, revisionOf } from "@/lib/application-revision";
+import { getCreativeLocationMap } from "@/lib/creative-locations";
 import { db } from "@/lib/db";
 import { loadEnrollmentDraft } from "@/lib/enroll-draft-actions";
 import { canBrowseSite } from "@/lib/site-gate";
@@ -29,8 +31,27 @@ export default async function EnrollPage() {
   // rejected — shouldn't be able to file a second, unlinked application.
   const existingCreative = await db.creative.findUnique({
     where: { userId: session.userId },
-    select: { status: true },
   });
+  if (existingCreative?.status === "FLAGGED") {
+    const version = revisionOf(existingCreative);
+    const draft = await loadEnrollmentDraft();
+    const saved = draft?.data.revisionOf === version ? draft.data : null;
+    const locations = await getCreativeLocationMap([existingCreative]);
+    const initial = saved?.values ? saved : applicationAnswers(existingCreative, locations.get(existingCreative.id) ?? []);
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <h1 className="font-heading text-3xl mb-4">Edit application</h1>
+        <div className="bg-brand-mint text-brand-brown rounded-3xl p-6 mb-6">
+          <strong>Changes requested by the PCC</strong>
+          <p className="whitespace-pre-wrap my-3">{typeof saved?.reviewNote === "string"
+            ? saved.reviewNote : "Please check your email for our notes."}</p>
+          <p>Your edits save automatically. Confirm your answers on the last step and choose “Resubmit for review” to send them back to us.</p>
+        </div>
+        <EnrollForm key={version} owner={session.userId} revisionOf={version}
+          initialDraft={initial} draftSavedAt={draft?.savedAt ?? null} />
+      </div>
+    );
+  }
   if (existingCreative) {
     // /account is behind the pre-launch gate for everyone but admins (see
     // site-gate.ts), so pointing applicants at "My Account" there is a dead

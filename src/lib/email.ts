@@ -35,7 +35,7 @@ function getResend() {
   return new Resend(key);
 }
 
-const FROM = "PCC <noreply@aneesatalks.com>";
+const FROM = "The PCC Team <noreply@aneesatalks.com>";
 
 type Outgoing = {
   to: string | string[];
@@ -252,6 +252,7 @@ export async function sendTemplatePreview(key: string, to: string, values: Recor
  * rounds, and five same-typed strings in a row is a bug waiting to happen.
  */
 export type EnrollmentSummary = {
+  resubmitted?: boolean;
   firstName: string;
   lastName: string;
   email: string;
@@ -273,9 +274,9 @@ export async function sendEnrollmentNotification(applicant: EnrollmentSummary) {
   await deliver({
     kind: "admin:new-application",
     to: ADMIN_EMAIL,
-    subject: `New PCC Application: ${firstName} ${lastName}`,
+    subject: `${applicant.resubmitted ? 'Updated application' : 'New application'} to the PCC from ${firstName} ${lastName}`,
     html: adminEmailShell(
-      "New Application",
+      applicant.resubmitted ? "Application resubmitted" : "New application",
       `${detailRow("Applicant", `${firstName} ${lastName}`)}
        ${detailRow("Email", email)}
        ${location ? detailRow("Location", location) : ""}
@@ -287,7 +288,7 @@ export async function sendEnrollmentNotification(applicant: EnrollmentSummary) {
     ),
   });
 
-  await sendTemplate("application-received", email, { firstName });
+  await sendTemplate(applicant.resubmitted ? "application-resubmitted" : "application-received", email, { firstName });
 }
 
 export async function sendContactRequestNotification(
@@ -304,14 +305,14 @@ export async function sendContactRequestNotification(
   await deliver({
     kind: "admin:contact-request",
     to: ADMIN_EMAIL,
-    subject: `${needsConfirmation ? "[Confirm interest] " : ""}New Contact Request for ${creativeName}`,
+    subject: needsConfirmation ? `Confirm ${creativeName}’s interest before forwarding` : `New contact request for ${creativeName}`,
     html: adminEmailShell(
       "New Contact Request",
       `${
         needsConfirmation
           ? paragraph(
               `<strong>${escapeHtml(creativeName)} hasn't set any Work For Hire preferences.</strong> ` +
-                "Please email them to ask whether they'd like to be connected with this person before forwarding the request."
+                "Ask them by email before forwarding this request."
             )
           : ""
       }
@@ -345,14 +346,11 @@ export async function sendContactRequestForwardEmail(
 export async function sendApprovalEmail(firstName: string, email: string, slug: string) {
   if (!process.env.RESEND_API_KEY) return;
 
-  // The shipped copy no longer links to either page (the directory is still
-  // private), but both values stay available to the template so the client can
-  // put the buttons back from the admin panel the day it goes public.
   const prices = await getDisplayPrices();
 
   await sendTemplate("application-approved", email, {
     firstName,
-    profileUrl: `${appUrl()}/directory/${slug}`,
+    profileUrl: `${appUrl()}/auth/signin?next=${encodeURIComponent("/directory/" + slug)}`,
     subscribeUrl: `${appUrl()}/subscribe`,
     monthlyPrice: prices.monthly,
   });
@@ -372,7 +370,7 @@ export async function sendNewCommunityPostNotification(creativeName: string, tit
   await deliver({
     kind: "admin:community-post",
     to: ADMIN_EMAIL,
-    subject: `New Community Post for review: ${title}`,
+    subject: `Community post ready for review · ${title}`,
     html: adminEmailShell(
       "New Community Post",
       `${detailRow("Member", creativeName)}
@@ -417,7 +415,7 @@ export async function sendBulkCommunityNotification(recipients: string[], subjec
 export async function sendFeatureNotification(firstName: string, email: string, slug: string) {
   await sendTemplate("featured-creative", email, {
     firstName,
-    profileUrl: `${appUrl()}/directory/${slug}`,
+    profileUrl: `${appUrl()}/auth/signin?next=${encodeURIComponent("/directory/" + slug)}`,
   });
 }
 
@@ -502,14 +500,14 @@ export async function sendSupportRequest(input: {
     kind: "support",
     to,
     replyTo: input.fromEmail,
-    subject: `[PCC Support] ${input.kind}: ${input.subject}`,
+    subject: `[Customer Support for the PCC] ${input.kind}: ${input.subject}`,
     html: adminEmailShell(
       "Customer Support",
       `${detailRow("From", `${input.fromName} <${input.fromEmail}>`)}
        ${detailRow("Type", input.kind)}
        ${detailRow("Subject", input.subject)}
        ${detailRow("Message", input.message)}
-       ${paragraph("Reply to this email to respond to the member directly.")}`
+       ${paragraph("Reply directly to the member here.")}`
     ),
   });
 }

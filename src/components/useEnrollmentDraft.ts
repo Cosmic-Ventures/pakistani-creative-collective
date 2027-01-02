@@ -21,7 +21,7 @@ export function readPending(owner: string, version: string | null, revision: unk
 }
 
 export function useEnrollmentDraft(owner: string, initial: string | null, recovered: boolean,
-  snapshot: string, report: (issue: Issue) => void) {
+  snapshot: string, report: (issue: Issue) => void, submitting = false) {
   const version = useRef(initial);
   const latest = useRef(snapshot);
   const [persisted, setPersisted] = useState(recovered ? "" : snapshot);
@@ -45,7 +45,7 @@ export function useEnrollmentDraft(owner: string, initial: string | null, recove
   }, [key]);
 
   const save = useCallback(async function flush() {
-    if (!mounted.current || inFlight.current || !dirty.current) return;
+    if (submitting || !mounted.current || inFlight.current || !dirty.current) return;
     const sent = latest.current;
     inFlight.current = crypto.randomUUID();
     cache();
@@ -78,7 +78,7 @@ export function useEnrollmentDraft(owner: string, initial: string | null, recove
     setWarning("");
     cache();
     if (dirty.current) void flush();
-  }, [cache, owner, report]);
+  }, [cache, owner, report, submitting]);
 
   useEffect(() => {
     latest.current = snapshot;

@@ -1,5 +1,6 @@
 "use server";
 
+import { revisionOf } from "./application-revision";
 import { readCovers, coverError } from "./sample-cover";
 
 import { redirect } from "next/navigation";
@@ -188,7 +189,7 @@ export async function enrollAction(
   }
   if ("error" in result) return result;
 
-  redirect("/enroll/success");
+  redirect(formData.has("revisionOf") ? "/enroll/success?updated=1" : "/enroll/success");
 }
 
 type Submission = { error: string; issue?: Issue } | { creativeId: string };
@@ -251,11 +252,14 @@ async function attemptEnrollment(formData: FormData, assisted?: Assisted): Promi
   // should always be linked to their account (Creative.userId is unique) —
   // without this, the admin Users tab and the member's own "My Profile" tab
   // both silently show no linked profile even after approval. A user who
-  // already has one (any status — pending, approved, even rejected) is
-  // blocked here rather than left to create a second, unlinked row: they
-  // should edit their existing listing instead once it's approved.
+  // already has one can only resubmit a requested revision for that same listing.
   const existingCreative = await db.creative.findUnique({ where: { userId: session.userId } });
-  if (existingCreative) {
+  const revision = !assisted && existingCreative?.status === "FLAGGED" &&
+    revisionOf(existingCreative) === formData.get("revisionOf") ? existingCreative : null;
+  if (formData.has("revisionOf") && !revision) {
+    return { error: "This application has changed or is already back in review. Refresh to check its status." };
+  }
+  if (existingCreative && !revision) {
     console.error("[enroll] rejected: account already has a linked application");
     return {
       error:
@@ -278,6 +282,10 @@ async function attemptEnrollment(formData: FormData, assisted?: Assisted): Promi
   const allRoles = [...roles, ...rolesOtherRaw.split(",").map((r) => r.trim()).filter(Boolean)];
   const allMediums = [...mediums, ...mediumsOtherRaw.split(",").map((m) => m.trim()).filter(Boolean)];
 
+  if (revision && (!allRoles.length || !allMediums.length ||
+      Array.from({ length: 6 }, (_, i) => formData.get("consent" + i)).some(value => value !== "on"))) {
+    return { error: "Choose a role and medium and confirm all six required statements before resubmitting." };
+  }
   const covers = await readCovers(formData).catch(() => null);
   if (!covers) return { issue: "cover", error: coverError };
   for (const n of Object.keys(covers)) {
@@ -316,7 +324,7 @@ async function attemptEnrollment(formData: FormData, assisted?: Assisted): Promi
 
   const d = parsed.data;
 
-  const slug = await uniqueSlug(d.firstName, d.lastName);
+  const slug = revision?.slug ?? await uniqueSlug(d.firstName, d.lastName);
 
   const rateRange = [d.rateCurrency, d.rateRangeAmount].filter(Boolean).join(" ") || undefined;
 
@@ -383,7 +391,31 @@ async function attemptEnrollment(formData: FormData, assisted?: Assisted): Promi
       preferredProjectTypes,
       workSamples: workSamples.length > 0 ? workSamples : undefined,
     };
-    if (assisted) {
+    if (revision) {
+      const userId = session.userId;
+      const draftVersion = String(formData.get("draftVersion") ?? "");
+      const saved = await db.$transaction(async tx => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+        const draft = await tx.enrollmentDraft.findUnique({ where: { userId }, select: { updatedAt: true } });
+        if ((draft?.updatedAt.toISOString() ?? "") !== draftVersion) return false;
+        // Match status and version inside the write, including concurrent admin decisions.
+        // Empty optional inputs clear the prior answer instead of silently restoring it.
+        const fields = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value ?? null]));
+        const changed = await tx.creative.updateMany({
+          where: { id: revision.id, userId, status: "FLAGGED", updatedAt: revision.updatedAt },
+          data: { ...fields, workSamples, status: "PENDING" },
+        });
+        if (changed.count !== 1) return false;
+        await tx.creativeLocation.deleteMany({ where: { creativeId: revision.id } });
+        if (locations.length) await tx.creativeLocation.createMany({
+          data: locations.map((value, position) => ({ creativeId: revision.id, value, position })),
+        });
+        await tx.enrollmentDraft.deleteMany({ where: { userId } });
+        return true;
+      });
+      if (!saved) return { error: "Your application changed. Reload your saved answers before resubmitting." };
+      creativeId = revision.id;
+    } else if (assisted) {
       const { actor, id, updatedAt, userId, email } = assisted;
       // Match autosave's lock order. A concurrent edit, duplicate or failed
       // audit write rolls back the entire operation, including draft removal.
@@ -425,7 +457,7 @@ async function attemptEnrollment(formData: FormData, assisted?: Assisted): Promi
     };
   }
 
-  if (!assisted) {
+  if (!assisted && !revision) {
     try {
       const locationsSaved = await saveCreativeLocations(creativeId, locations);
       if (!locationsSaved) await db.creative.update({ where: { id: creativeId }, data: { location: locations.join(" · ") || null } });
@@ -433,6 +465,7 @@ async function attemptEnrollment(formData: FormData, assisted?: Assisted): Promi
   }
 
   await sendEnrollmentNotification({
+    ...(revision && { resubmitted: true }),
     firstName: d.firstName,
     lastName: d.lastName,
     email: d.email,
@@ -446,7 +479,11 @@ async function attemptEnrollment(formData: FormData, assisted?: Assisted): Promi
   }).catch(console.error);
 
   // The application is filed, so any saved draft is spent.
-  if (!assisted) await db.enrollmentDraft.deleteMany({ where: { userId: session.userId } }).catch(console.error);
+  if (!assisted && !revision) {
+    await db.enrollmentDraft.deleteMany({
+      where: { userId: session.userId, user: { creative: { status: "PENDING" } } },
+    }).catch(console.error);
+  }
 
   // Saved. The caller redirects — doing it here would throw through the
   // wrapper's catch and be reported to the applicant as a failure.

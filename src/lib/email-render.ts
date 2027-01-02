@@ -31,7 +31,7 @@ export function paragraph(html: string): string {
 }
 
 export function signOff(): string {
-  return `<p style="margin:24px 0 0;border-top:1px solid ${BRAND_MINT};padding-top:16px;font:16px/1.6 'DM Sans',${BODY_FONT}">&mdash; Aneesa Talks</p>`;
+  return `<p style="margin:24px 0 0;border-top:1px solid ${BRAND_MINT};padding-top:16px;font:16px/1.6 'DM Sans',${BODY_FONT}"><strong>— The PCC Team 🇵🇰</strong></p>`;
 }
 
 // Escapes its own value, so call sites can pass member-supplied text directly
@@ -81,7 +81,7 @@ export function linkRow(label: string, href: string): string {
 // body skips the greeting/sign-off framing since these are operational, not
 // member-facing.
 export function adminEmailShell(title: string, bodyHtml: string): string {
-  return emailShell(bodyHtml, "", escapeHtml(title));
+  return emailShell(bodyHtml + signOff(), "", escapeHtml(title));
 }
 
 // Inline the palette because inboxes cannot access the site's CSS.
@@ -128,6 +128,6 @@ ${body}
 </td></tr>
 <tr><td align="center" class="credit" style="padding:26px 6px 0;font:16px/1.6 'DM Sans',${BODY_FONT};color:${BRAND_MINT}">
 <a href="${site}" style="color:${BRAND_MINT}">Pakistani Creative Collective</a> &middot; Curated by <a href="https://aneesatalks.com" style="color:${BRAND_MINT}">Aneesa Talks</a>
-${unsubscribe ? `<p style="margin:10px 0 0">You opted in to PCC newsletters. <a href="${escapeHtml(unsubscribe)}" style="color:${BRAND_MINT}">Unsubscribe</a></p>` : ""}
+${unsubscribe ? `<p style="margin:10px 0 0">You opted in to newsletters from the PCC. <a href="${escapeHtml(unsubscribe)}" style="color:${BRAND_MINT}">Unsubscribe</a></p>` : ""}
 </td></tr></table></td></tr></table></body></html>`;
 }

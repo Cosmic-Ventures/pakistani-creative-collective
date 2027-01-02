@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { escapeHtml, signOff } from "./email-render";
 import { Resend } from "resend";
 import { db } from "./db";
 import { isMissingSchemaError } from "./db-availability";
@@ -27,7 +28,9 @@ export async function securityMail(to: string, subject: string, text: string) {
   if (!process.env.RESEND_API_KEY) return false;
   try {
     const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
-      from: "PCC <noreply@aneesatalks.com>", to, subject, text,
+      from: "The PCC Team <noreply@aneesatalks.com>", to, subject,
+      text: text + "\n\n— The PCC Team 🇵🇰",
+      html: `<div style="font:16px/1.6 sans-serif">${escapeHtml(text)}${signOff()}</div>`,
     });
     return !error;
   } catch {
@@ -36,8 +39,8 @@ export async function securityMail(to: string, subject: string, text: string) {
 }
 
 export async function notifyLockout(email: string) {
-  if (!await securityMail(email, "PCC sign-in temporarily locked",
-    "Repeated unsuccessful sign-ins triggered a 15-minute lock. If this was not you, reset your password directly on PCC and contact PCC support.")) {
+  if (!await securityMail(email, "Sign-in to the PCC is paused for 15 minutes",
+    "After several unsuccessful attempts, we paused sign-in for 15 minutes. If you didn’t try to sign in, reset your password on the PCC website and email pcc@aneesatalks.com right away.")) {
     console.warn("PCC lockout notification unavailable");
   }
 }
