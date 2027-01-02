@@ -41,9 +41,9 @@ const SAMPLE_BIO =
 const adminSamples: EmailSample[] = [
   {
     name: "New application (to the PCC inbox)",
-    subject: "New PCC Application: Sara Khan",
+    subject: "New application to the PCC from Sara Khan",
     html: adminEmailShell(
-      "New Application",
+      "New application",
       `${detailRow("Applicant", "Sara Khan")}
        ${detailRow("Email", "sara@example.com")}
        ${detailRow("Location", "Lahore")}
@@ -69,7 +69,7 @@ const adminSamples: EmailSample[] = [
   },
   {
     name: "Contact request requiring confirmation (to the PCC inbox)",
-    subject: "[Confirm interest] New Contact Request for Sara Khan",
+    subject: "Confirm Sara Khan’s interest before forwarding",
     html: adminEmailShell(
       "New Contact Request",
       `${paragraph("<strong>Sara Khan hasn't set any Work For Hire preferences.</strong> Please email them to ask whether they'd like to be connected with this person before forwarding the request.")}
@@ -83,19 +83,19 @@ const adminSamples: EmailSample[] = [
   },
   {
     name: "Customer support (to admins)",
-    subject: "[PCC Support] Question: Editing my profile",
+    subject: "[Customer Support for the PCC] Question: Editing my profile",
     html: adminEmailShell(
       "Customer Support",
       `${detailRow("From", "Sara Khan <sara@example.com>")}
        ${detailRow("Type", "Question")}
        ${detailRow("Subject", "Editing my profile")}
        ${detailRow("Message", "How can I add a second city to my profile?")}
-       ${paragraph("Reply to this email to respond to the member directly.")}`
+       ${paragraph("Reply directly to the member here.")}`
     ),
   },
   {
     name: "New community post (to the PCC inbox)",
-    subject: "New Community Post for review: Wrapped on my first feature",
+    subject: "Community post ready for review · Wrapped on my first feature",
     html: adminEmailShell(
       "New Community Post",
       `${detailRow("Member", "Sara Khan")}

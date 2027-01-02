@@ -175,6 +175,7 @@ function SelectField({
         aria-invalid={error ? true : undefined}
       >
         <option value="">{placeholder}</option>
+        {values[name] && !options.includes(values[name]) && <option value={values[name]}>{values[name]}</option>}
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
     </Field>
@@ -470,6 +471,7 @@ export type EnrollFormProps = {
   initialDraft?: Record<string, unknown> | null;
   draftSavedAt?: string | null;
   owner: string;
+  revisionOf?: string;
 };
 
 function asRecord(v: unknown): Record<string, unknown> {
@@ -483,14 +485,14 @@ export default function EnrollForm(props: EnrollFormProps) {
   const [pending, setPending] = useState<Record<string, unknown> | null>();
   useEffect(() => {
     const data = readPending(props.owner, props.draftSavedAt ?? null, props.initialDraft?.revision);
-    queueMicrotask(() => setPending(data));
-  }, [props.owner, props.draftSavedAt, props.initialDraft]);
+    queueMicrotask(() => setPending(data?.revisionOf === props.revisionOf ? data : null));
+  }, [props.owner, props.draftSavedAt, props.initialDraft, props.revisionOf]);
   if (pending === undefined) return <p>Loading your application…</p>;
   return <Application {...props} initialDraft={pending ?? props.initialDraft} recovered={!!pending} />;
 }
 
 function Application({
-  initialDraft = null, draftSavedAt = null, owner, recovered,
+  initialDraft = null, draftSavedAt = null, owner, recovered, revisionOf,
 }: EnrollFormProps & { recovered: boolean }) {
   // Last line of defence against a submit that appears to do nothing: if the
   // call rejects before any result comes back (connection dropped, body over the
@@ -655,12 +657,12 @@ function Application({
     Object.entries(values).some(([key, value]) => value &&
       !(key === "rateCurrency" && value === "USD") && !(key === "ratePublic" && value === "no"));
   const snapshot = JSON.stringify({
-    values, roles, mediums, preferredProjectTypes, languagesCheck, collaborationPreferences,
+    revisionOf, values, roles, mediums, preferredProjectTypes, languagesCheck, collaborationPreferences,
     consents, promoConsent, availabilityRanges, wsRoles, wsRoleOther, locations, step: hasInput ? step : 0,
     incident, missing: problems.map(problem => problem.field),
   });
   const { savedAt, saving, save, discard, warning, message } =
-    useEnrollmentDraft(owner, draftSavedAt, recovered, snapshot, report);
+    useEnrollmentDraft(owner, draftSavedAt, recovered, snapshot, report, pending);
 
   // Steps are always rendered and merely hidden when inactive. Unmounting the
   // inactive ones removed their inputs from the DOM, so the FormData built on
@@ -690,6 +692,10 @@ function Application({
     // whichever field happens to carry one next. Disable it for the form,
     // not field by field.
     <form action={formAction} noValidate className="application-form bg-white rounded-3xl p-6 sm:p-10">
+      {revisionOf && <>
+        <input type="hidden" name="revisionOf" value={revisionOf} />
+        <input type="hidden" name="draftVersion" value={savedAt ?? ""} />
+      </>}
       <input type="hidden" name="draftOwner" value={owner} />
       {recovered && <p className="mb-3">Recovered changes from this tab.</p>}
       <p role="status" className="text-sm text-brand-green mb-3">{message}</p>
@@ -705,7 +711,7 @@ function Application({
         </div>
       )}
 
-      {savedAt && (
+      {savedAt && !revisionOf && (
         <p className="text-sm text-brand-green bg-brand-mint/20 border border-brand-mint rounded-lg px-4 py-2 mb-6 flex flex-wrap items-center justify-between gap-2">
           <span>Last saved {new Date(savedAt).toLocaleString()}.</span>
           <button
@@ -1132,10 +1138,10 @@ function Application({
           ) : (
             <button
               type="submit"
-              disabled={pending}
+              disabled={pending || (!!revisionOf && saving)}
               className="bg-brand-green hover:bg-brand-green/90 disabled:opacity-50 text-brand-cream font-semibold px-8 py-3 rounded-full transition-colors text-sm"
             >
-              {pending ? "Submitting application…" : "Submit Application"}
+              {pending ? "Submitting application…" : revisionOf ? "Resubmit for review" : "Submit Application"}
             </button>
           )}
         </div>

@@ -1,6 +1,7 @@
+import RequestChanges from "@/components/admin/RequestChanges";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
-import { approveCreative, rejectCreative, setCreativeStatus, flagCreativeForReview, updateCreativeFields } from "@/lib/admin-actions";
+import { approveCreative, rejectCreative, setCreativeStatus, updateCreativeFields } from "@/lib/admin-actions";
 import { FilterTabs } from "@/components/admin/FilterTabs";
 
 export const metadata: Metadata = { title: "Applications · Admin" };
@@ -50,6 +51,7 @@ export default async function ApplicationsPage({
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
+        userId: true,
         firstName: true,
         lastName: true,
         pronouns: true,
@@ -192,31 +194,7 @@ export default async function ApplicationsPage({
               </form>
             </details>
 
-            {c.status === "PENDING" && (
-              <details className="mb-4">
-                <summary className="text-xs text-stone-500 cursor-pointer hover:text-stone-400">
-                  Flag for review (request changes)
-                </summary>
-                <form
-                  action={async (formData: FormData) => {
-                    "use server";
-                    const note = formData.get("note") as string;
-                    if (note?.trim()) await flagCreativeForReview(c.id, note.trim());
-                  }}
-                  className="mt-3 flex gap-2"
-                >
-                  <input
-                    name="note"
-                    required
-                    placeholder="What needs to change before this can be approved?"
-                    className="flex-1 bg-stone-950 border border-stone-800 rounded-lg px-3 py-1.5 text-sm text-stone-200 placeholder-stone-600 focus:outline-none focus:border-stone-600"
-                  />
-                  <button className="text-xs bg-orange-800/60 hover:bg-orange-700/60 border border-orange-700/40 text-orange-200 px-3 py-1.5 rounded-lg transition-colors shrink-0">
-                    Flag &amp; email applicant
-                  </button>
-                </form>
-              </details>
-            )}
+            {c.status === "PENDING" && <RequestChanges id={c.id} linked={!!c.userId} />}
 
             <div className="flex gap-2 flex-wrap">
               {c.status !== "APPROVED" && (

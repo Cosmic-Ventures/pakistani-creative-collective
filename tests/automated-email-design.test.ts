@@ -11,5 +11,5 @@ it.each(samples)("shares the approved layout for $name", ({ html }) => {
   expect(html).toContain('class="paper"');
   expect(html).toContain("font:16px/1.6");
   expect(html).not.toMatch(/Unsubscribe|\{\{|logo-light.png/);
-  expect(html.match(/&mdash; Aneesa Talks/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  expect(html.match(/— The PCC Team 🇵🇰/g)).toHaveLength(1);
 });

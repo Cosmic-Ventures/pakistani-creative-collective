@@ -511,3 +511,50 @@ describe("enrollAction never fails silently", () => {
     expect("error" in result && typeof result.error === "string" && result.error.length > 20).toBe(true);
   });
 });
+
+describe("requested revisions", () => {
+  const updatedAt = new Date("2026-12-20T12:00:00Z");
+  const listing = { id: "one", slug: "original", updatedAt, status: "FLAGGED" };
+  const fields = {
+    draftOwner: "user-1", revisionOf: "one:" + updatedAt.toISOString(),
+    firstName: "Sara", lastName: "Khan", email: "sara@example.com", bio: LONG_BIO,
+    headshotLink: "photo", roles: ["Director"], mediums: ["Music"], experienceLevel: "Established Creative",
+    consent0: "on", consent1: "on", consent2: "on", consent3: "on", consent4: "on", consent5: "on",
+  };
+
+  it.each(["APPROVED", "REJECTED", "PENDING", "INACTIVE"])("does not reopen a %s profile", async status => {
+    dbMock.creative.findUnique.mockResolvedValue({ ...listing, status });
+    expect(await enrollAction(null, formData(fields))).toHaveProperty("error");
+    expect(dbMock.$transaction).not.toHaveBeenCalled();
+    expect(sendEnrollmentNotificationMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an old tab, a switched account and missing consent", async () => {
+    dbMock.creative.findUnique.mockResolvedValue(listing);
+    for (const change of [{ revisionOf: "old" }, { draftOwner: "other" }, { consent4: "" }]) {
+      expect(await enrollAction(null, formData({ ...fields, ...change }))).toHaveProperty("error");
+    }
+    expect(dbMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 1])("only clears the draft and notifies after a guarded update of one row (%i)", async count => {
+    dbMock.creative.findUnique.mockResolvedValue(listing);
+    const updateMany = vi.fn().mockResolvedValue({ count });
+    dbMock.$transaction.mockImplementationOnce(fn => fn({
+      ...dbMock, $queryRaw: vi.fn(), creative: { updateMany },
+      enrollmentDraft: { ...dbMock.enrollmentDraft, findUnique: vi.fn().mockResolvedValue(null) },
+    }));
+    await enrollAction(null, formData(fields));
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: "one", userId: "user-1", updatedAt, status: "FLAGGED" },
+      data: expect.objectContaining({ status: "PENDING", slug: "original", phone: null }),
+    });
+    expect(dbMock.creative.create).not.toHaveBeenCalled();
+    expect(dbMock.enrollmentDraft.deleteMany).toHaveBeenCalledTimes(count);
+    expect(sendEnrollmentNotificationMock).toHaveBeenCalledTimes(count);
+    if (count) {
+      expect(sendEnrollmentNotificationMock).toHaveBeenCalledWith(expect.objectContaining({ resubmitted: true }));
+      expect(redirectMock).toHaveBeenCalledWith("/enroll/success?updated=1");
+    }
+  });
+});

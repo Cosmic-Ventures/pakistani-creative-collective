@@ -75,40 +75,55 @@ export type TemplateContent = {
   body: string;
 };
 
-const APP = "{{siteUrl}}";
-
 export const EMAIL_TEMPLATES: EmailTemplateDef[] = [
   {
     key: "application-received",
     name: "Application received",
     description: "Sent to an applicant the moment they submit the application form.",
-    subject: "PCC — We received your application",
-    preheader: "We've received your application and will be in touch soon.",
+    subject: "We’ve received your application to the PCC",
+    preheader: "We’ll email you once we’ve reviewed your work.",
     body: `Hi {{firstName}},
 
-Thank you for applying to the Pakistani Creative Collective. We've received your application and will review it shortly. You'll hear from us via email once a decision has been made.`,
+Thanks for sending us your work! We’ll review your application and email you our decision.
+
+If we need any changes, we’ll send you our notes and a link to edit your answers. You won’t have to start over.`,
+    variables: [
+      { name: "firstName", description: "Applicant's first name", sample: "Sara" },
+    ],
+  },
+  {
+    key: "application-resubmitted",
+    name: "Application resubmitted",
+    description: "Sent to an applicant the moment they resubmit requested changes.",
+    subject: "We’ve received your updated application to the PCC",
+    preheader: "Your changes are back with us for review.",
+    body: `Hi {{firstName}},
+
+Thanks for making those changes! Your application is back in review. We’ll email you our decision.`,
     variables: [
       { name: "firstName", description: "Applicant's first name", sample: "Sara" },
     ],
   },
   {
     key: "application-approved",
-    headline: "Welcome to PCC!",
+    headline: "Welcome to the PCC!",
     name: "Application approved",
     description: "Sent when you approve an application from the Applications tab.",
-    subject: "You've been approved for the Pakistani Creative Collective!",
-    preheader: "You're in — we'll be in touch the moment the directory goes live.",
-    // 09/01 round: the directory and subscriptions aren't public yet, so this
-    // email no longer sends anyone to a page they can't reach ("it's still
-    // private so I don't have anywhere to direct them to rn"). The profile and
-    // subscribe buttons are one line away in the editor when that changes.
+    subject: "Welcome to the PCC! Your profile is approved",
+    preheader: "Watch the full tour and see your directory listing.",
     body: `Hi {{firstName}},
 
-Great news — your application to the Pakistani Creative Collective has been approved. You're officially part of the collective.
+Your profile is approved! We’re so glad you’re part of the PCC.
 
-The directory and subscriptions aren't open to the public just yet. We're putting the finishing touches on everything, and you'll be the first to know the moment it goes live — keep an eye on your inbox.
+Applications are open, and the directory is in private preview. Sign in with the account you used to apply. You’ll have free access to all membership features until the directory and paid memberships open to the public.
 
-Thank you for being part of this from the beginning.`,
+[Watch the tutorial]({{siteUrl}}/#tutorial)
+
+Bookmark a creative you’d like to work with, browse open calls on Jobs or ask for a recommendation on the Community Dashboard.
+
+Take a look at how your profile appears in the directory. To make changes, go to My Account → My Profile.
+
+[View my profile]({{profileUrl}})`,
     variables: [
       { name: "firstName", description: "Creative's first name", sample: "Sara" },
       { name: "profileUrl", description: "Link to their public profile", sample: "https://pcc.aneesatalks.com/directory/sara-khan", kind: "url" },
@@ -120,17 +135,19 @@ Thank you for being part of this from the beginning.`,
     key: "application-revision",
     name: "Application needs revisions",
     description: "Sent when you flag an application for changes, with your note.",
-    subject: "PCC — Your application needs a few changes",
-    preheader: "Your application needs a few changes before it can be approved.",
+    subject: "A few changes to your application to the PCC",
+    preheader: "Your answers are saved. Open your application to make the changes.",
     body: `Hi {{firstName}},
 
-Thanks for applying to the Pakistani Creative Collective. Your application needs a few changes before we can approve it:
+Could you make the following changes so we can finish reviewing your application?
 
 {{note}}
 
-You're welcome to reapply with the revisions above using the same application link.
+[Edit application]({{siteUrl}}/enroll)
 
-[Reapply to the PCC →](${APP}/enroll)`,
+Sign in with the account you used to apply. Your answers are saved.
+
+Choose “Resubmit for review” when you’re ready. That’s how we’ll know you’re done.`,
     variables: [
       { name: "firstName", description: "Applicant's first name", sample: "Sara" },
       { name: "note", description: "What you asked them to revise", sample: "Please add at least one work sample and expand your bio to 100 characters.", kind: "block" },
@@ -140,11 +157,13 @@ You're welcome to reapply with the revisions above using the same application li
     key: "application-rejected",
     name: "Application not accepted",
     description: "Sent when you reject an application.",
-    subject: "PCC — Application Update",
-    preheader: "An update on your PCC application.",
+    subject: "An update on your application to the PCC",
+    preheader: "We’ve finished reviewing your application.",
     body: `Hi {{firstName}},
 
-Thank you for your interest in the Pakistani Creative Collective. After reviewing your application, we're not able to add you to the database at this time. This may change in the future.`,
+We’ve reviewed your application and can’t offer you a place in the directory at this time.
+
+We know how much work goes into putting a portfolio together. Thank you for taking the time to share yours with us.`,
     variables: [
       { name: "firstName", description: "Applicant's first name", sample: "Sara" },
     ],
@@ -154,21 +173,19 @@ Thank you for your interest in the Pakistani Creative Collective. After reviewin
     headline: "New contact request",
     name: "Contact request forwarded",
     description: "Sent to a creative when you forward a contact request to them.",
-    subject: "You have a new contact request on the PCC",
-    preheader: "{{requesterName}} would like to connect with you through the PCC.",
+    subject: "{{requesterName}} would like to connect through the PCC",
+    preheader: "We’ve reviewed the request. You decide if you’d like an introduction.",
     body: `Hi {{firstName}},
 
-Someone is interested in working with you through the Pakistani Creative Collective. This request has been reviewed by Aneesa Talks and forwarded to you — you're not obligated to respond.
+{{requesterName}} reached out through the PCC. Here’s what they have in mind.
 
 - From: {{requesterName}}
 - Request type: {{requestType}}
 - Timeline: {{timeline}}
 
-Here's what they said:
-
 {{message}}
 
-Reply to Aneesa Talks directly to let us know if you'd like to connect, and we'll help facilitate the introduction.`,
+Interested? Email us at pcc@aneesatalks.com with the person’s name and we’ll help make the introduction. If it’s not a fit, there’s no need to respond.`,
     variables: [
       { name: "firstName", description: "Creative's first name", sample: "Sara" },
       { name: "requesterName", description: "Who is trying to reach them", sample: "Imran Malik" },
@@ -182,13 +199,17 @@ Reply to Aneesa Talks directly to let us know if you'd like to connect, and we'l
     headline: "You’re a featured creative!",
     name: "Selected as featured creative",
     description: "Sent when you approve a feature request or feature a creative.",
-    subject: "You've been selected as a PCC Featured Creative!",
-    preheader: "Your profile has been selected as this month's featured creative.",
+    subject: "We’re featuring your work on the PCC!",
+    preheader: "Here’s what people can see while you’re featured.",
     body: `Hi {{firstName}},
 
-We're excited to let you know that your profile has been selected as a featured creative for this month on the Pakistani Creative Collective. Your full profile will be publicly visible to all visitors for the duration of the featured period.
+You’ll see “Featured” on your directory listing. While you’re featured, anyone who can access the directory can view your full profile, including your portfolio links, without a paid membership.
 
-[View your profile →]({{profileUrl}})`,
+Your profile may also appear in This Month’s Spotlight at the top of the directory. We highlight up to four creatives there at a time.
+
+Is there a project you’d love people to see first? You can update your links under My Account → My Profile.
+
+[View your profile]({{profileUrl}})`,
     variables: [
       { name: "firstName", description: "Creative's first name", sample: "Sara" },
       { name: "profileUrl", description: "Link to their public profile", sample: "https://pcc.aneesatalks.com/directory/sara-khan", kind: "url" },
@@ -199,13 +220,13 @@ We're excited to let you know that your profile has been selected as a featured 
     headline: "Your post is live",
     name: "Community post approved",
     description: "Sent to a member when you approve their Community Dashboard post.",
-    subject: "Your Community post is live",
-    preheader: "Your post is now live on the Community Dashboard.",
+    subject: "Your post is live on the Community Dashboard",
+    preheader: "You can follow the conversation on the PCC.",
     body: `Hi {{firstName}},
 
-Your post "{{postTitle}}" has been approved and is now live on the Community Dashboard.
+Members can now read and comment on “{{postTitle}}”.
 
-[View the dashboard →](${APP}/community)`,
+[Visit the Community Dashboard]({{siteUrl}}/auth/signin?next=%2Fcommunity)`,
     variables: [
       { name: "firstName", description: "Member's first name", sample: "Sara" },
       { name: "postTitle", description: "Title of their post", sample: "Seeking a gaffer for a Karachi shoot" },
@@ -215,11 +236,15 @@ Your post "{{postTitle}}" has been approved and is now live on the Community Das
     key: "community-post-rejected",
     name: "Community post not approved",
     description: "Sent to a member when you reject their Community Dashboard post.",
-    subject: "Update on your Community post",
-    preheader: "An update on your Community post.",
+    subject: "We couldn’t publish your post on the PCC",
+    preheader: "Get in touch if you’d like to ask about the decision.",
     body: `Hi {{firstName}},
 
-Your post "{{postTitle}}" wasn't approved for the Community Dashboard at this time.`,
+We reviewed “{{postTitle}}” and decided against publishing it on the Community Dashboard.
+
+If you’d like to ask about the decision, send us the post title through Customer Support in your account.
+
+[Contact us]({{siteUrl}}/auth/signin?next=%2Faccount%3Ftab%3Dsupport)`,
     variables: [
       { name: "firstName", description: "Member's first name", sample: "Sara" },
       { name: "postTitle", description: "Title of their post", sample: "Seeking a gaffer for a Karachi shoot" },
@@ -229,11 +254,13 @@ Your post "{{postTitle}}" wasn't approved for the Community Dashboard at this ti
     key: "comment-removed",
     name: "Comment removed",
     description: "Sent to a member when you remove one of their comments.",
-    subject: "A comment of yours was removed",
-    preheader: "A comment you posted was removed.",
+    subject: "We removed a comment from the Community Dashboard",
+    preheader: "You can ask us about the decision through Customer Support.",
     body: `Hi {{firstName}},
 
-A comment you posted on the Community Dashboard was removed by Aneesa Talks.`,
+We removed one of your comments from the Community Dashboard. If you’d like to ask why, please include the post title when you get in touch.
+
+[Contact Customer Support]({{siteUrl}}/auth/signin?next=%2Faccount%3Ftab%3Dsupport)`,
     variables: [
       { name: "firstName", description: "Member's first name", sample: "Sara" },
     ],
@@ -243,15 +270,15 @@ A comment you posted on the Community Dashboard was removed by Aneesa Talks.`,
     headline: "Reset your password",
     name: "Password reset",
     description: "Sent when someone asks to reset their password from the sign-in page.",
-    subject: "PCC — Reset your password",
-    preheader: "A link to set a new password for your PCC account.",
+    subject: "Reset your password for the PCC",
+    preheader: "Your link expires in one hour.",
     body: `Hi {{firstName}},
 
-We received a request to reset the password on your Pakistani Creative Collective account. Click the button below to choose a new one — the link expires in {{expiryHours}} hour(s).
+We received a password reset request for your account on the PCC. This link expires in {{expiryHours}} hour.
 
-[Set a new password →]({{resetUrl}})
+[Choose a new password]({{resetUrl}})
 
-If you didn't ask for this, you can safely ignore this email; your password stays as it is.`,
+If you didn’t request this, you can ignore this email. Your password will stay the same.`,
     variables: [
       { name: "firstName", description: "The member's first name", sample: "Sara" },
       { name: "resetUrl", description: "One-time reset link", sample: "https://pcc.aneesatalks.com/auth/reset?token=example", kind: "url" },
@@ -358,6 +385,10 @@ const BUTTON_RE = /^\[([^\]]+)\]\(([^)]+)\)$/;
 const IMAGE_RE = /^!\[([^\]]*)\]\((https:\/\/[^)]+)\)$/i;
 
 function renderBlock(def: EmailTemplateDef, block: string, vars: Record<string, string>): string {
+  if (block === "[Watch the tutorial]({{siteUrl}}/#tutorial)") {
+    const site = escapeHtml(appUrl());
+    return `<p style="margin:0 0 22px"><a href="${site}/#tutorial"><img src="${site}/brand/tutorial-email.jpg" alt="Watch the tutorial" width="496" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:16px"></a></p>`;
+  }
   const image = block.match(IMAGE_RE);
   if (image) {
     const src = safeUrl(image[2], vars);

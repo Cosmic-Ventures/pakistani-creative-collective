@@ -20,8 +20,8 @@ export async function beginAdminLogin(user: { id: string; email: string; passwor
   }
   const seed = factor ? null : new Secret({ size: 20 }).base32;
   const code = seed ? String(randomInt(100000, 1000000)) : null;
-  if (code && !await securityMail(user.email, "PCC admin verification",
-    `Your PCC setup code is ${code}. It expires in five minutes. Never share it. If you did not start setup, reset your password immediately.`)) {
+  if (code && !await securityMail(user.email, "Finish setting up admin access to the PCC",
+    `Enter ${code} to finish setting up your authenticator for the PCC. It expires in five minutes. Never share it. If you did not start setup, reset your password immediately.`)) {
     return "Could not send the setup code. Please contact PCC support.";
   }
   const token = await new EncryptJWT({ seed, code, next, stamp: passwordStamp(user.passwordHash), email: user.email })
@@ -87,7 +87,7 @@ export async function completeAdminLogin(token: string, emailCode: string) {
   await db.user.update({ where: { id: userId }, data: { failedLoginAttempts: 0, lockedUntil: null } });
   await logSecurity(userId, factor ? "Admin sign-in" : "Authenticator enrolled");
   (await cookies()).set(cookie, "", { path: "/auth", maxAge: 0 });
-  if (!await securityMail(user.email, "PCC admin sign-in", "Your PCC admin account just signed in. If this was not you, reset your password and contact PCC support immediately.")) {
+  if (!await securityMail(user.email, "New admin sign-in on the PCC", "We detected a new sign-in to your admin account on the PCC. If this wasn’t you, reset your password and email pcc@aneesatalks.com immediately.")) {
     console.warn("Admin sign-in alert could not be delivered");
   }
   return { user, sessionId, next: pending.next };

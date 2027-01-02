@@ -52,7 +52,7 @@ it("protects against account switches and session expiry", async () => {
 it("only discards the exact version shown to the signed-in applicant", async () => {
   draft.deleteMany.mockResolvedValue({ count: 0 });
   expect(await discardEnrollmentDraft("owner", updatedAt.toISOString())).toBe(false);
-  expect(draft.deleteMany).toHaveBeenCalledWith({ where: { userId: "owner", updatedAt } });
+  expect(draft.deleteMany).toHaveBeenCalledWith({ where: { userId: "owner", user: { creative: null }, updatedAt } });
 });
 
 it("restricts admin diagnostics to known steps and field labels", () => {
@@ -60,4 +60,17 @@ it("restricts admin diagnostics to known steps and field labels", () => {
   expect(stepIndex(4)).toBe(4);
   expect(stepIndex(5)).toBeNull();
   expect(stepIndex("0")).toBeNull();
+});
+
+it("preserves the admin's revision request across autosaves and rejects older rounds", async () => {
+  const revisionOf = "listing:" + updatedAt.toISOString();
+  creative.findUnique.mockResolvedValue({ id: "listing", updatedAt, status: "FLAGGED" });
+  draft.findUnique.mockResolvedValue({ updatedAt, data: { revisionOf, reviewNote: "Add your reel" } });
+  const version = updatedAt.toISOString();
+  expect(await saveEnrollmentDraft({ ...payload, revisionOf: "old" }, "owner", version))
+    .toMatchObject({ reason: "conflict" });
+  expect(await saveEnrollmentDraft({ ...payload, revisionOf, reviewNote: "changed" }, "owner", version))
+    .toMatchObject({ ok: true });
+  expect(draft.upsert).toHaveBeenCalledTimes(1);
+  expect(draft.upsert.mock.calls[0][0].update.data.reviewNote).toBe("Add your reel");
 });

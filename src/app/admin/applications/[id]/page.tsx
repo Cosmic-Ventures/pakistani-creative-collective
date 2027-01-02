@@ -1,3 +1,4 @@
+import RequestChanges from "@/components/admin/RequestChanges";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -50,6 +51,8 @@ export default async function ApplicationDetailPage({
         </div>
         <span className={`text-xs px-2 py-0.5 rounded-full border ${STATUS_COLORS[c.status]}`}>{c.status}</span>
       </div>
+
+      {c.status === "PENDING" && <RequestChanges id={c.id} linked={!!c.userId} />}
 
       <div className="flex gap-2 flex-wrap mb-8">
         {c.status !== "APPROVED" && (
